@@ -47,7 +47,7 @@ export type RouteIconName =
   | 'bot'
   | 'network'
   | 'database'
-  | 'link'
+  | 'mic' | 'link'
   | 'settings'
   | 'key'
   | 'file-text'
@@ -114,9 +114,6 @@ export const ROUTES = [
     icon: 'key',
     keywords: 'login sign in api key credential auth session sign out logout username password',
     nav: false,
-    // Not primary navigation (it is a footer/top-bar control, not a workbench)
-    // but always discoverable: it must be reachable by ⌘K, by the sidebar
-    // footer and from the top bar, for every role, before any key is held.
     palette: true,
   },
   {
@@ -190,11 +187,6 @@ export const ROUTES = [
     nav: true,
   },
   {
-    // Public on purpose: every read the page renders (`/learning/overview`,
-    // `/learning/agents`, `/learning/skills`) is unauthenticated on the server,
-    // and the admin writes behind it are gated inline on the reported role — so
-    // the page itself must be reachable without a key or the read-only view is
-    // invisible to exactly the people it is built for.
     id: 'orchestra',
     path: '/orchestra',
     label: 'Orchestra',
@@ -245,11 +237,6 @@ export const ROUTES = [
     nav: true,
   },
   {
-    // `member`, not `superadmin`, even though the *queue* is a superadmin surface:
-    // the ask is what the page is for, and an item hidden below superadmin is an
-    // ask nobody holding `admin` could find. One page, two halves, each rendered
-    // on the role the **server** reported — `RequireRole` gets the member minimum
-    // from this record and the queue section gates itself on `can(role, 'superadmin')`.
     id: 'requests',
     path: '/requests',
     label: 'Requests',
@@ -257,6 +244,26 @@ export const ROUTES = [
     minRole: 'member',
     icon: 'shield-check',
     keywords: 'requests role admin superadmin approve reject queue ask promote contribution attribution',
+    nav: true,
+  },
+  {
+    id: 'tts',
+    path: '/tts',
+    label: 'TTS',
+    description: 'Text-to-speech synthesis studio',
+    minRole: 'anonymous',
+    icon: 'mic',
+    keywords: 'tts text-to-speech synthesis voice audio generate',
+    nav: true,
+  },
+  {
+    id: 'telegram',
+    path: '/telegram',
+    label: 'Telegram Bots',
+    description: 'Admin panel for Telegram bot lifecycle and stats',
+    minRole: 'admin',
+    icon: 'bot',
+    keywords: 'telegram bot admin lifecycle start stop stats',
     nav: true,
   },
   {

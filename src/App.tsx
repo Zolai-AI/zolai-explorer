@@ -28,6 +28,8 @@ const Playground = lazy(() => import('./routes/Playground').then((m) => ({ defau
 const Agent = lazy(() => import('./routes/Agent').then((m) => ({ default: m.Agent })))
 const Orchestra = lazy(() => import('./routes/Orchestra').then((m) => ({ default: m.Orchestra })))
 const Review = lazy(() => import('./routes/Review').then((m) => ({ default: m.Review })))
+const TTS = lazy(() => import('./routes/TTS').then((m) => ({ default: m.TTS })))
+const Telegram = lazy(() => import('./routes/Telegram').then((m) => ({ default: m.Telegram })))
 const Contribute = lazy(() => import('./routes/Contribute').then((m) => ({ default: m.Contribute })))
 const Requests = lazy(() => import('./routes/Requests').then((m) => ({ default: m.Requests })))
 const NotFound = lazy(() => import('./routes/NotFound').then((m) => ({ default: m.NotFound })))
@@ -159,6 +161,8 @@ const PAGES: Record<RoutePath, ReactNode> = {
   '/contribute': <Contribute />,
   '/requests': <Requests />,
   '/settings': <Settings />,
+  '/tts': <TTS />,
+  '/telegram': <Telegram />,
 }
 
 /** `/word` → `word` (React Router paths are relative, and `/` is the index). */
