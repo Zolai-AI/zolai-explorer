@@ -235,6 +235,19 @@ export const ENDPOINTS: readonly EndpointSpec[] = [
       'then same-POS neighbours. Never includes the query word. Server cap 50 (default 12).',
   },
   {
+    id: 'word.morphology',
+    method: 'GET',
+    template: '/word/{word}/morphology',
+    area: 'word',
+    scope: 'dataset:read',
+    limitDefault: null,
+    limitMax: null,
+    limit: 'none',
+    note:
+      'Morphological breakdown of a Zolai word — prefix, stem, suffix, root, POS, ' +
+      'morphemes, meaning, particle. Computed on-the-fly by the agglutinative analyzer.',
+  },
+  {
     id: 'analyze.sentence',
     method: 'POST',
     template: '/analyze/sentence',

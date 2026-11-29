@@ -177,6 +177,19 @@ export const WordRelatedSchema = z.object({
 })
 export type WordRelated = z.infer<typeof WordRelatedSchema>
 
+export const WordMorphologySchema = z.object({
+  word: str,
+  stem: str,
+  prefix: str,
+  suffix: str,
+  root: str,
+  pos: str,
+  morphemes: strArray,
+  meaning: str,
+  particle: str,
+})
+export type WordMorphology = z.infer<typeof WordMorphologySchema>
+
 /* ----------------------------------------------------------------- analyze */
 
 export const SentenceAnalysisSchema = z.object({
@@ -196,6 +209,26 @@ export const ParagraphAnalysisSchema = z.object({
   analysis: record,
 })
 export type ParagraphAnalysis = z.infer<typeof ParagraphAnalysisSchema>
+
+export const PosTokenSchema = z.object({
+  word: str,
+  pos: str,
+  confidence: z.number().catch(0),
+})
+export type PosToken = z.infer<typeof PosTokenSchema>
+
+export const PosAnalysisSchema = z.object({
+  text: str,
+  tokens: z.array(PosTokenSchema).catch([]),
+})
+export type PosAnalysis = z.infer<typeof PosAnalysisSchema>
+
+export const SyllableAnalysisSchema = z.object({
+  word: str,
+  syllables: strArray,
+  count: num,
+})
+export type SyllableAnalysis = z.infer<typeof SyllableAnalysisSchema>
 
 /* ------------------------------------------------------------------ search */
 

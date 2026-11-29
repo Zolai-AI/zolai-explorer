@@ -15,6 +15,7 @@ import {
   WordContextsSchema,
   WordEvidenceSchema,
   WordFormsSchema,
+  WordMorphologySchema,
   WordPatternsSchema,
   WordRelatedSchema,
   WordSchema,
@@ -24,6 +25,7 @@ import {
   type WordContexts,
   type WordEvidence,
   type WordForms,
+  type WordMorphology,
   type WordPatterns,
   type WordRelated,
 } from '../../lib/schemas'
@@ -167,6 +169,19 @@ export function useWordRelated(word: string, limit: number = DEFAULT_RELATED_LIM
   })
 }
 
+export function useWordMorphology(word: string) {
+  return useQuery({
+    queryKey: ['word', wordKey(word), 'morphology'],
+    queryFn: async ({ signal }): Promise<WordMorphology> =>
+      parseOrThrow(
+        WordMorphologySchema,
+        await apiGet<unknown>(endpointPath('word.morphology', { word }), { signal }),
+        'word morphology',
+      ),
+    enabled: word.trim().length > 0,
+  })
+}
+
 /** Payload for speaking a single word via TTS. */
 export type SpeakWordInput = {
   text: string
@@ -211,6 +226,7 @@ export type WordSubResource =
   | 'evidence'
   | 'forms'
   | 'related'
+  | 'morphology'
 
 /** Registry id per sub-resource tab — the limit control clamps through it. */
 export const SUB_RESOURCE_ENDPOINT: Record<WordSubResource, EndpointId> = {
@@ -220,6 +236,7 @@ export const SUB_RESOURCE_ENDPOINT: Record<WordSubResource, EndpointId> = {
   evidence: 'word.evidence',
   forms: 'word.forms',
   related: 'word.related',
+  morphology: 'word.morphology',
 }
 
 export const WORD_SUB_RESOURCES: { key: WordSubResource; label: string; hint: string }[] = [
@@ -252,5 +269,10 @@ export const WORD_SUB_RESOURCES: { key: WordSubResource; label: string; hint: st
     key: 'related',
     label: 'Related',
     hint: 'GET /word/{w}/related — same-family then same-POS neighbours, capped at 50',
+  },
+  {
+    key: 'morphology',
+    label: 'Morphology',
+    hint: 'GET /word/{w}/morphology — agglutinative breakdown (prefix, stem, suffix, root, POS)',
   },
 ]

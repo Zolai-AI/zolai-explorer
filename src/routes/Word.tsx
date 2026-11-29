@@ -11,7 +11,7 @@ import {
   Repeat,
   Search,
   ShieldCheck,
-  Speaker,
+  Volume2,
 } from 'lucide-react'
 import {
   DEFAULT_WORD_LIMIT,
@@ -25,6 +25,7 @@ import {
   useWordContexts,
   useWordEvidence,
   useWordForms,
+  useWordMorphology,
   useWordPatterns,
   useWordRelated,
   useWordSpeak,
@@ -63,6 +64,7 @@ import type {
   RelatedWord,
   WordContext,
   Word,
+  WordMorphology,
 } from '../lib/schemas'
 import { formatCount, formatScore, isNonEmptyArray, isNonEmptyRecord, percent } from '../lib/format'
 import { DEFAULT_WORD_TAB, pathOf, wordPanelFromSearch, wordSearch } from '../lib/routes'
@@ -92,6 +94,7 @@ const DEFAULT_LIMITS: Record<WordSubResource, number> = {
   evidence: defaultWordLimit('evidence'),
   forms: defaultWordLimit('forms'),
   related: defaultWordLimit('related'),
+  morphology: defaultWordLimit('morphology'),
 }
 
 export function Word() {
@@ -148,6 +151,7 @@ export function Word() {
   const evidence = useWordEvidence(word, limits.evidence)
   const forms = useWordForms(word, limits.forms)
   const related = useWordRelated(word, limits.related)
+  const morphology = useWordMorphology(word)
 
   const speakWord = useWordSpeak()
   const [audioSrc, setAudioSrc] = useState<string | null>(null)
@@ -192,7 +196,7 @@ export function Word() {
               Word explorer
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              One dictionary entry plus its six live sub-resources. Sections the API leaves empty
+              One dictionary entry plus its seven live sub-resources. Sections the API leaves empty
               say so instead of rendering a broken panel.
             </p>
             {/* Currency of the governing GET /word/{w} query — the entry that
@@ -227,12 +231,12 @@ export function Word() {
               >
                 {isSpeaking || speakWord.isPending ? (
                   <>
-                    <Speaker className="mr-1.5 h-3.5 w-3.5 animate-pulse" />
+                    <Volume2 className="size-3.5 animate-pulse" />
                     Speaking…
                   </>
                 ) : (
                   <>
-                    <Speaker className="mr-1.5 h-3.5 w-3.5" />
+                    <Volume2 className="size-3.5" />
                     Speak
                   </>
                 )}
@@ -241,7 +245,7 @@ export function Word() {
           )}
           {audioSrc && (
             <div className="flex items-center gap-2 mt-1">
-              <Speaker className="size-4 text-primary" />
+              <Volume2 className="size-4 text-primary" />
               <audio src={audioSrc} autoPlay className="hidden" />
               <span className="text-xs text-muted-foreground">
                 Speaking “{word}”
@@ -373,6 +377,7 @@ export function Word() {
                   evidence,
                   forms,
                   related,
+                  morphology,
                 }[resource.key]
                 return (
                   <TabsContent key={resource.key} value={resource.key} className="mt-3">
@@ -415,6 +420,7 @@ export function Word() {
                           evidence={evidence.data?.evidence ?? []}
                           forms={forms.data?.forms ?? []}
                           related={related.data?.related ?? []}
+                          morphology={morphology.data as WordMorphology}
                         />
                       )}
                     </div>
@@ -706,6 +712,72 @@ function DefinitionList({ rows }: { rows: [string, string][] }) {
   )
 }
 
+/**
+ * The morphology card: agglutinative decomposition (prefix, stem, suffix, root,
+ * POS, morphemes, meaning, particle).
+ */
+function MorphologyPanel({ data }: { data: WordMorphology }) {
+  return (
+    <div className="flex flex-col gap-3">
+      {data.prefix || data.suffix || data.root ? (
+        <div className="grid gap-2 sm:grid-cols-2">
+          {data.prefix && (
+            <div className="flex flex-col gap-1">
+              <p className="text-xs font-medium tracking-wider text-muted-foreground uppercase">Prefix</p>
+              <p className="mt-0.5 text-xs">{data.prefix}</p>
+            </div>
+          )}
+          {data.stem && (
+            <div className="flex flex-col gap-1">
+              <p className="text-xs font-medium tracking-wider text-muted-foreground uppercase">Stem</p>
+              <p className="mt-0.5 text-xs">{data.stem}</p>
+            </div>
+          )}
+          {data.suffix && (
+            <div className="flex flex-col gap-1">
+              <p className="text-xs font-medium tracking-wider text-muted-foreground uppercase">Suffix</p>
+              <p className="mt-0.5 text-xs">{data.suffix}</p>
+            </div>
+          )}
+          {data.root && (
+            <div className="flex flex-col gap-1">
+              <p className="text-xs font-medium tracking-wider text-muted-foreground uppercase">Root</p>
+              <p className="mt-0.5 text-xs">{data.root}</p>
+            </div>
+          )}
+        </div>
+      ) : null}
+      {data.pos && (
+        <div className="flex flex-col gap-1">
+          <p className="text-xs font-medium tracking-wider text-muted-foreground uppercase">POS</p>
+          <p className="mt-0.5 text-xs font-mono">{data.pos}</p>
+        </div>
+      )}
+      {data.morphemes && data.morphemes.length > 0 && (
+        <div className="flex flex-col gap-1">
+          <p className="text-xs font-medium tracking-wider text-muted-foreground uppercase">Morphemes</p>
+          <p className="mt-0.5 text-xs">{data.morphemes.join('› ')}</p>
+        </div>
+      )}
+      {data.meaning && (
+        <div className="flex flex-col gap-1">
+          <p className="text-xs font-medium tracking-wider text-muted-foreground uppercase">Meaning</p>
+          <p className="mt-0.5 text-xs">{data.meaning}</p>
+        </div>
+      )}
+      {data.particle && (
+        <div className="flex flex-col gap-1">
+          <p className="text-xs font-medium tracking-wider text-muted-foreground uppercase">Particle</p>
+          <p className="mt-0.5 text-xs font-mono">{data.particle}</p>
+        </div>
+      )}
+      {!data.prefix && !data.stem && !data.suffix && !data.root && !data.pos && !data.morphemes && !data.meaning && !data.particle && (
+        <Empty compact title="Not populated" hint="GET /word/{w}/morphology returns no agglutinative decomposition for this entry." />
+      )}
+    </div>
+  )
+}
+
 /* -------------------------------------------------------- sub-resources */
 
 function SubResourcePanel({
@@ -718,6 +790,7 @@ function SubResourcePanel({
   evidence,
   forms,
   related,
+  morphology,
 }: {
   tab: WordSubResource
   word: string
@@ -728,6 +801,7 @@ function SubResourcePanel({
   evidence: Evidence[]
   forms: string[]
   related: RelatedWord[]
+  morphology: WordMorphology
 }) {
   switch (tab) {
     case 'contexts':
@@ -742,6 +816,8 @@ function SubResourcePanel({
       return <FormsPanel word={word} forms={forms} limit={limit} />
     case 'related':
       return <RelatedPanel rows={related} limit={limit} />
+    case 'morphology':
+      return <MorphologyPanel data={morphology} />
     default: {
       const _exhaustive: never = tab
       void _exhaustive
