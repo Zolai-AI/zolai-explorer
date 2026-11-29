@@ -208,16 +208,22 @@ function ProviderRow({ provider }: { provider: Provider }) {
   return (
     <div className="flex flex-col gap-3 rounded-lg border bg-muted/20 p-3 sm:p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <Badge variant={provider.is_active ? 'default' : 'secondary'}>
+        <Badge variant={provider.is_active ? 'default' : 'outline'}>
           {provider.is_active ? (
             <>
               <Star aria-hidden /> Active
             </>
           ) : (
-            provider.adapter
+            <>
+              <span className="text-[10px] uppercase tracking-wider">{provider.adapter}</span>
+              {' '}
+              <span className="text-[10px]">{provider.type}</span>
+            </>
           )}
         </Badge>
-        {provider.is_active && <Badge variant="outline">{provider.adapter}</Badge>}
+        {provider.is_active && (
+          <Badge variant="secondary">{provider.adapter}</Badge>
+        )}
         <span className="ml-auto flex items-center gap-2">
           <Switch
             checked={provider.enabled}
@@ -279,8 +285,13 @@ function ProviderRow({ provider }: { provider: Provider }) {
           <KeyRound className="size-3.5" aria-hidden />
           <dt className="sr-only">Secret</dt>
           <dd className="font-mono">
-            {provider.secret.configured ? provider.secret.ref_masked || '••••' : 'not configured'}
+            {provider.secret.configured
+              ? provider.secret.ref_masked || '•••• configured'
+              : 'not configured'}
           </dd>
+          {provider.secret.configured && (
+            <span className="text-[10px] text-muted-foreground">{provider.secret.mode}</span>
+          )}
         </div>
         <div>
           <dt className="sr-only">Catalog id</dt>
