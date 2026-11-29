@@ -26,6 +26,7 @@ import {
   type WordEvidence,
   type WordForms,
   type WordMorphology,
+  type FillAllWords,
   type WordPatterns,
   type WordRelated,
 } from '../../lib/schemas'
@@ -179,6 +180,24 @@ export function useWordMorphology(word: string) {
         'word morphology',
       ),
     enabled: word.trim().length > 0,
+  })
+}
+
+/** Input for POST /word/fill-all — the endpoint takes no body today. */
+export type FillAllWordsInput = {}
+
+/** Response from POST /word/fill-all — per-word breakdowns for every distinct word. */
+export type FillAllWordsResponse = FillAllWords
+
+/** Transport: POST /word/fill-all — no path literal, no body, uses the registry. */
+export async function fillAllWords(): Promise<FillAllWordsResponse> {
+  return apiPost<FillAllWordsResponse>(endpointPath('word.fillAll'), undefined)
+}
+
+/** Mutation hook: run the morphology analyzer over all distinct words. */
+export function useFillAllWords() {
+  return useMutation({
+    mutationFn: fillAllWords,
   })
 }
 

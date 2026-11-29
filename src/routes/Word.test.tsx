@@ -37,9 +37,10 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { WordContext } from '../lib/schemas'
 import { ContextsPanel, GrammarUsageList, metadataPreview } from './Word'
+import { fillAllWords } from '../features/word/api'
 
 const SOURCE = readFileSync(fileURLToPath(new URL('./Word.tsx', import.meta.url)), 'utf8')
 
@@ -283,5 +284,59 @@ describe('the grammar-usage card reads the record instead of stringifying it', (
     expect(html).not.toContain('zolai-wiki/grammar/song_analysis_batch14')
     // Three refs, two shown — the third is counted rather than silently gone.
     expect(html).toContain('+1 more')
+  })
+})
+
+describe('fill all words', () => {
+  let fetchMock: ReturnType<typeof vi.fn>
+
+  beforeEach(() => {
+    fetchMock = vi.fn(async () =>
+      new Response(JSON.stringify({ words_processed: 3, results: [] }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })
+    )
+    vi.stubGlobal('fetch', fetchMock)
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('POSTs to /api/v1/word/fill-all and parses the per-word breakdown', async () => {
+    fetchMock.mockImplementationOnce(async () =>
+      new Response(
+        JSON.stringify({
+          words_processed: 2,
+          results: [
+            {
+              word: 'pasian',
+              stem: 'pas',
+              prefix: '',
+              suffix: '',
+              root: 'pasian',
+              pos: 'Noun',
+              morphemes: ['pas', 'ian'],
+              meaning: 'God',
+              particle: '',
+            },
+          ],
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } }
+      )
+    )
+
+    const response = await fillAllWords()
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe('/api/v1/word/fill-all')
+    expect(init?.method).toBe('POST')
+    expect(response.words_processed).toBe(2)
+    expect(response.results).toHaveLength(1)
+    expect(response.results[0].word).toBe('pasian')
+    expect(response.results[0].morphemes).toEqual(['pas', 'ian'])
   })
 })

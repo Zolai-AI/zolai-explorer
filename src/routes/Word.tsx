@@ -8,6 +8,7 @@ import {
   Layers,
   Link2,
   Quote,
+  RefreshCw,
   Repeat,
   Search,
   ShieldCheck,
@@ -29,6 +30,7 @@ import {
   useWordPatterns,
   useWordRelated,
   useWordSpeak,
+  useFillAllWords,
   wordLimitChoices,
   type WordSubResource,
 } from '../features/word/api'
@@ -778,6 +780,100 @@ function MorphologyPanel({ data }: { data: WordMorphology }) {
   )
 }
 
+/**
+ * "Fill All / Relearn All": POST /word/fill-all runs the morphology analyzer
+ * over every distinct word and returns per-word breakdowns. The button lives
+ * in the Morphology tab, shows loading while the run is in flight, and renders
+ * the words-processed count plus sample breakdowns on success.
+ */
+function MorphologyFillAll() {
+  const fillAllWords = useFillAllWords()
+  const [processed, setProcessed] = useState<number | null>(null)
+  const [results, setResults] = useState<WordMorphology[]>([])
+
+  const handleFillAll = async () => {
+    setProcessed(null)
+    setResults([])
+    try {
+      const response = await fillAllWords.mutateAsync()
+      setProcessed(response.words_processed ?? 0)
+      setResults(Array.isArray(response.results) ? response.results : [])
+    } catch {
+      // Swallowed: fillAllWords.isError + ErrorState below surfaces the failure.
+    }
+  }
+
+  return (
+    <div className="flex min-w-0 flex-col gap-3">
+      <div className="flex items-center justify-between gap-2">
+        <Button
+          onClick={handleFillAll}
+          disabled={fillAllWords.isPending}
+        >
+          {fillAllWords.isPending ? (
+            <>
+              <RefreshCw className="size-4 animate-spin" aria-hidden />
+              Filling…
+            </>
+          ) : (
+            <>
+              <RefreshCw className="size-4" aria-hidden />
+              {processed !== null ? 'Relearn All' : 'Fill All / Relearn All'}
+            </>
+          )}
+        </Button>
+        {fillAllWords.isError && (
+          <ErrorState
+            error={fillAllWords.error}
+            compact
+            onRetry={handleFillAll}
+          />
+        )}
+      </div>
+      {processed !== null && (
+        <Metric
+          label="Words processed"
+          value={processed}
+          hint="distinct words across dictionary, vocabulary, word_usage"
+        />
+      )}
+      {results.length > 0 && (
+        <section className="flex min-w-0 flex-col gap-2">
+          <p className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
+            Sample breakdowns
+          </p>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {results.slice(0, 6).map((m, index) => (
+              <Card key={index} title={m.word || `word ${index}`} subtitle="morphology">
+                <DefinitionList
+                  rows={[
+                    ['prefix', m.prefix || '—'],
+                    ['stem', m.stem || '—'],
+                    ['suffix', m.suffix || '—'],
+                    ['root', m.root || '—'],
+                    ['POS', m.pos || '—'],
+                    [
+                      'morphemes',
+                      m.morphemes.length > 0 ? m.morphemes.join(' › ') : '—',
+                    ],
+                    ['meaning', m.meaning || '—'],
+                    ['particle', m.particle || '—'],
+                  ]}
+                />
+              </Card>
+            ))}
+          </div>
+        </section>
+      )}
+      {fillAllWords.isPending && (
+        <p className="text-xs text-muted-foreground">
+          Running the morphology analyzer over all distinct words…
+        </p>
+      )}
+    </div>
+  )
+}
+
 /* -------------------------------------------------------- sub-resources */
 
 function SubResourcePanel({
@@ -817,7 +913,12 @@ function SubResourcePanel({
     case 'related':
       return <RelatedPanel rows={related} limit={limit} />
     case 'morphology':
-      return <MorphologyPanel data={morphology} />
+      return (
+        <div className="flex min-w-0 flex-col gap-4">
+          <MorphologyFillAll />
+          <MorphologyPanel data={morphology} />
+        </div>
+      )
     default: {
       const _exhaustive: never = tab
       void _exhaustive

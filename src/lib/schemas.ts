@@ -190,6 +190,13 @@ export const WordMorphologySchema = z.object({
 })
 export type WordMorphology = z.infer<typeof WordMorphologySchema>
 
+/** `POST /word/fill-all` — per-word morphology breakdowns for every distinct word. */
+export const FillAllWordsSchema = z.object({
+  words_processed: num,
+  results: z.array(WordMorphologySchema).catch([]),
+})
+export type FillAllWords = z.infer<typeof FillAllWordsSchema>
+
 /* ----------------------------------------------------------------- analyze */
 
 export const SentenceAnalysisSchema = z.object({

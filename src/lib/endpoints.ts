@@ -248,6 +248,19 @@ export const ENDPOINTS: readonly EndpointSpec[] = [
       'morphemes, meaning, particle. Computed on-the-fly by the agglutinative analyzer.',
   },
   {
+    id: 'word.fillAll',
+    method: 'POST',
+    template: '/word/fill-all',
+    area: 'word',
+    scope: 'dataset:write',
+    limitDefault: null,
+    limitMax: null,
+    limit: 'none',
+    note:
+      'Runs the morphology analyzer over all distinct words ("fully relearn and fill db"). ' +
+      'Returns per-word breakdowns; compute-and-return, does not persist yet.',
+  },
+  {
     id: 'analyze.sentence',
     method: 'POST',
     template: '/analyze/sentence',
@@ -299,7 +312,7 @@ export const ENDPOINTS: readonly EndpointSpec[] = [
     scope: 'dataset:read',
     limitDefault: 20,
     limitMax: 100,
-    limit: 'server',
+    limit: 'query',
     note: 'Bilingual lexicon search (cursor paginated). Returns items and next_cursor; pass cursor for next page.',
   },
   {
@@ -343,7 +356,7 @@ export const ENDPOINTS: readonly EndpointSpec[] = [
     scope: '',
     limitDefault: 50,
     limitMax: 200,
-    limit: 'server',
+    limit: 'query',
     note: 'TTS generation log. Optional batch_id filter supported by the backend.',
   },
   {
@@ -801,7 +814,7 @@ export const ENDPOINTS: readonly EndpointSpec[] = [
     scope: 'dataset:read',
     limitDefault: 50,
     limitMax: 200,
-    limit: 'server',
+    limit: 'query',
     requiredQuery: ['table'],
     note: 'Read rows from a whitelisted table. `table` is required.',
   },
@@ -813,7 +826,7 @@ export const ENDPOINTS: readonly EndpointSpec[] = [
     scope: 'audit:read',
     limitDefault: 50,
     limitMax: 200,
-    limit: 'server',
+    limit: 'query',
     note: 'Read-only data_audit_log tail.',
   },
   {
@@ -857,7 +870,7 @@ export const ENDPOINTS: readonly EndpointSpec[] = [
     scope: 'settings:read',
     limitDefault: 50,
     limitMax: 200,
-    limit: 'server',
+    limit: 'query',
     note: 'Notification delivery history (admin).',
   },
   {
