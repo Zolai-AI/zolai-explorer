@@ -34,6 +34,10 @@ export type EndpointArea =
   | 'knowledge'
   | 'admin'
   | 'roles'
+  | 'tts'
+  | 'notifications'
+  | 'records'
+  | 'metrics'
 
 /**
  * Where the `limit` parameter travels on a route.
@@ -251,6 +255,94 @@ export const ENDPOINTS: readonly EndpointSpec[] = [
     limitMax: null,
     limit: 'none',
     note: 'Segment a paragraph into sentences.',
+  },
+  {
+    id: 'linguistics.pos',
+    method: 'POST',
+    template: '/linguistics/pos',
+    area: 'analysis',
+    scope: 'pos:read',
+    limitDefault: null,
+    limitMax: null,
+    limit: 'none',
+    note: 'Rule/lexicon POS tagging for a Zolai sentence. GET also supported with ?text=.',
+  },
+  {
+    id: 'linguistics.syllable',
+    method: 'GET',
+    template: '/linguistics/syllable?word={word}',
+    area: 'analysis',
+    scope: 'dataset:read',
+    limitDefault: null,
+    limitMax: null,
+    limit: 'none',
+    note: 'Segment a Zolai word into syllables. POST /api/v1/linguistics/syllabify also supported with {word} body.',
+  },
+  {
+    id: 'lexicon.search',
+    method: 'GET',
+    template: '/lexicon/search?q={query}&limit={limit}',
+    area: 'retrieval',
+    scope: 'dataset:read',
+    limitDefault: 20,
+    limitMax: 100,
+    limit: 'server',
+    note: 'Bilingual lexicon search (cursor paginated). Returns items and next_cursor; pass cursor for next page.',
+  },
+  {
+    id: 'lexicon.lookup',
+    method: 'GET',
+    template: '/lexicon/{word}',
+    area: 'retrieval',
+    scope: 'dataset:read',
+    limitDefault: null,
+    limitMax: null,
+    limit: 'none',
+    note: 'Exact bilingual lexicon lookup for a word.',
+  },
+  {
+    id: 'tts.voices.list',
+    method: 'GET',
+    template: '/tts/voices',
+    area: 'tts',
+    scope: '',
+    limitDefault: null,
+    limitMax: null,
+    limit: 'none',
+    note: 'Active TTS voices in the registry.',
+  },
+  {
+    id: 'tts.voice.get',
+    method: 'GET',
+    template: '/tts/voices/{voice_key}',
+    area: 'tts',
+    scope: '',
+    limitDefault: null,
+    limitMax: null,
+    limit: 'none',
+    note: 'TTS voice metadata by key.',
+  },
+  {
+    id: 'tts.generations.list',
+    method: 'GET',
+    template: '/tts/generations?limit={limit}',
+    area: 'tts',
+    scope: '',
+    limitDefault: 50,
+    limitMax: 200,
+    limit: 'server',
+    note: 'TTS generation log. Optional batch_id filter supported by the backend.',
+  },
+  {
+    id: 'tts.synthesize',
+    method: 'POST',
+    template: '/tts/synthesize',
+    area: 'tts',
+    scope: '',
+    limitDefault: null,
+    limitMax: null,
+    limit: 'none',
+    note: 'Synthesize text to speech and return a playable audio URL. Public — no credential required.',
   },
   {
     id: 'search.query',
@@ -689,6 +781,95 @@ export const ENDPOINTS: readonly EndpointSpec[] = [
     note: 'Logout-everywhere for one account; returns a count, never a token.',
   },
   {
+    id: 'records.list',
+    method: 'GET',
+    template: '/records?table={table}&limit={limit}',
+    area: 'records',
+    scope: 'dataset:read',
+    limitDefault: 50,
+    limitMax: 200,
+    limit: 'server',
+    requiredQuery: ['table'],
+    note: 'Read rows from a whitelisted table. `table` is required.',
+  },
+  {
+    id: 'records.audit',
+    method: 'GET',
+    template: '/audit?limit={limit}',
+    area: 'records',
+    scope: 'audit:read',
+    limitDefault: 50,
+    limitMax: 200,
+    limit: 'server',
+    note: 'Read-only data_audit_log tail.',
+  },
+  {
+    id: 'metrics.summary',
+    method: 'GET',
+    template: '/api/metrics/summary?days={days}',
+    area: 'metrics',
+    scope: '',
+    limitDefault: null,
+    limitMax: null,
+    limit: 'none',
+    note: 'Metrics summary for the last N days (default 7).',
+  },
+  {
+    id: 'metrics.health',
+    method: 'GET',
+    template: '/api/metrics/health',
+    area: 'metrics',
+    scope: '',
+    limitDefault: null,
+    limitMax: null,
+    limit: 'none',
+    note: 'Metrics subsystem health.',
+  },
+  {
+    id: 'notifications.templates.list',
+    method: 'GET',
+    template: '/admin/notifications/templates',
+    area: 'notifications',
+    scope: 'settings:read',
+    limitDefault: null,
+    limitMax: null,
+    limit: 'none',
+    note: 'List notification templates (admin).',
+  },
+  {
+    id: 'notifications.history',
+    method: 'GET',
+    template: '/admin/notifications/history?limit={limit}',
+    area: 'notifications',
+    scope: 'settings:read',
+    limitDefault: 50,
+    limitMax: 200,
+    limit: 'server',
+    note: 'Notification delivery history (admin).',
+  },
+  {
+    id: 'knowledge.version',
+    method: 'GET',
+    template: '/knowledge/version',
+    area: 'knowledge',
+    scope: 'dataset:read',
+    limitDefault: null,
+    limitMax: null,
+    limit: 'none',
+    note: 'Get current knowledge version.',
+  },
+  {
+    id: 'knowledge.statistics',
+    method: 'GET',
+    template: '/knowledge/statistics',
+    area: 'knowledge',
+    scope: 'dataset:read',
+    limitDefault: null,
+    limitMax: null,
+    limit: 'none',
+    note: 'Get aggregate knowledge statistics.',
+  },
+  {
     id: 'roles.request.create',
     method: 'POST',
     template: '/role-requests',
@@ -791,6 +972,10 @@ export const AREA_LABELS: Record<EndpointArea, string> = {
   knowledge: 'Knowledge',
   admin: 'Admin (role-gated)',
   roles: 'Roles & requests',
+  tts: 'TTS voices',
+  notifications: 'Notifications',
+  records: 'Records & audit',
+  metrics: 'Metrics & ops',
 }
 
 /**
@@ -802,8 +987,12 @@ export const AREA_LABELS: Record<EndpointArea, string> = {
 export const API_PREFIX = '/api/v1'
 
 /** The public path as the Links page and the README print it. */
+function isAbsoluteApiPath(template: string): boolean {
+  return template.startsWith('/api/') && !template.startsWith(`${API_PREFIX}/`)
+}
+
 export function publicPath(spec: EndpointSpec): string {
-  return `${API_PREFIX}${spec.template}`
+  return isAbsoluteApiPath(spec.template) ? spec.template : `${API_PREFIX}${spec.template}`
 }
 
 /** The method badge text, used for the colour decision in Links. */
@@ -848,7 +1037,8 @@ export function documentedPath(
   id: EndpointId,
   params: Readonly<Record<string, string | number>> = {},
 ): string {
-  return `/api/v1${endpointPath(id, params)}`
+  const path = endpointPath(id, params)
+  return isAbsoluteApiPath(path) ? path : `${API_PREFIX}${path}`
 }
 
 /**

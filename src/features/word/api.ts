@@ -7,8 +7,8 @@
  * key, so changing the page size refetches instead of paging a cached array.
  */
 
-import { useQuery } from '@tanstack/react-query'
-import { apiGet } from '../../lib/api'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { apiPost, apiGet } from '../../lib/api'
 import { clampLimit, endpointPath, queryLimitPath, type EndpointId } from '../../lib/endpoints'
 import {
   WordCollocationsSchema,
@@ -164,6 +164,43 @@ export function useWordRelated(word: string, limit: number = DEFAULT_RELATED_LIM
         'word related',
       ),
     enabled: word.trim().length > 0,
+  })
+}
+
+/** Payload for speaking a single word via TTS. */
+export type SpeakWordInput = {
+  text: string
+  voice?: string
+  language?: string
+  speed?: number
+  format?: string
+}
+
+/** Response from POST /tts/synthesize. */
+export type SpeakWordResponse = {
+  success: boolean
+  audio_url?: string
+  duration_seconds?: number
+  voice: string
+  language: string
+  error?: string
+}
+
+/** Transport: POST /tts/synthesize — no path literal, uses the registry. */
+export async function speakWord(input: SpeakWordInput): Promise<SpeakWordResponse> {
+  return apiPost<SpeakWordResponse>(endpointPath('tts.synthesize'), {
+    text: input.text,
+    voice: input.voice ?? 'zolai-default',
+    language: input.language ?? 'ted',
+    speed: input.speed ?? 1.0,
+    format: input.format ?? 'wav',
+  })
+}
+
+/** Mutation hook: speak a word and receive a playable audio URL. */
+export function useWordSpeak() {
+  return useMutation({
+    mutationFn: speakWord,
   })
 }
 

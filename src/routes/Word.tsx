@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -11,6 +11,7 @@ import {
   Repeat,
   Search,
   ShieldCheck,
+  Speaker,
 } from 'lucide-react'
 import {
   DEFAULT_WORD_LIMIT,
@@ -26,6 +27,7 @@ import {
   useWordForms,
   useWordPatterns,
   useWordRelated,
+  useWordSpeak,
   wordLimitChoices,
   type WordSubResource,
 } from '../features/word/api'
@@ -147,6 +149,33 @@ export function Word() {
   const forms = useWordForms(word, limits.forms)
   const related = useWordRelated(word, limits.related)
 
+  const speakWord = useWordSpeak()
+  const [audioSrc, setAudioSrc] = useState<string | null>(null)
+  const [isSpeaking, setIsSpeaking] = useState(false)
+
+  const handleSpeak = async () => {
+    if (!word.trim()) return
+    setIsSpeaking(true)
+    try {
+      const result = await speakWord.mutateAsync({
+        text: word,
+        voice: 'zolai-default',
+        language: 'ted',
+        speed: 1.0,
+        format: 'wav',
+      })
+      if (result.success && result.audio_url) {
+        setAudioSrc(result.audio_url)
+      } else {
+        setIsSpeaking(false)
+      }
+    } catch {
+      setIsSpeaking(false)
+    } finally {
+      setIsSpeaking(false)
+    }
+  }
+
   const isEmptyEntry =
     entry.isSuccess &&
     entry.data.frequency === 0 &&
@@ -183,12 +212,41 @@ export function Word() {
             )}
           </div>
           {entry.data && (
-            <p className="font-mono text-sm">
-              {entry.data.word}
-              <span className="ml-2 text-xs text-muted-foreground">
-                confidence {formatScore(entry.data.confidence)}
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="font-mono text-sm">
+                {entry.data.word}
+                <span className="ml-2 text-xs text-muted-foreground">
+                  confidence {formatScore(entry.data.confidence)}
+                </span>
+              </p>
+              <Button
+                onClick={handleSpeak}
+                disabled={isSpeaking || speakWord.isPending}
+                size="xs"
+                variant="outline"
+              >
+                {isSpeaking || speakWord.isPending ? (
+                  <>
+                    <Speaker className="mr-1.5 h-3.5 w-3.5 animate-pulse" />
+                    Speaking…
+                  </>
+                ) : (
+                  <>
+                    <Speaker className="mr-1.5 h-3.5 w-3.5" />
+                    Speak
+                  </>
+                )}
+              </Button>
+            </div>
+          )}
+          {audioSrc && (
+            <div className="flex items-center gap-2 mt-1">
+              <Speaker className="size-4 text-primary" />
+              <audio src={audioSrc} autoPlay className="hidden" />
+              <span className="text-xs text-muted-foreground">
+                Speaking “{word}”
               </span>
-            </p>
+            </div>
           )}
         </div>
 

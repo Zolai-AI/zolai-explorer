@@ -1,0 +1,485 @@
+/**
+ * TTS Studio — Voice synthesis interface using Core API /api/v1/tts/*
+ */
+
+import { useEffect, useRef, useState } from 'react'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { Play, Pause, Download, Mic, Loader2, Settings, Speaker, Volume2 } from 'lucide-react'
+import { api } from '../lib/api'
+import { Button } from '../components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select'
+import { Textarea } from '../components/ui/textarea'
+import { Label } from '../components/ui/label'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs'
+import { useToast } from '../hooks/use-toast'
+
+// ===== Types =====
+
+interface Voice {
+  id: string
+  name: string
+  language: string
+  gender?: string
+  description?: string
+  sample_url?: string
+  is_default: boolean
+}
+
+interface VoicesResponse {
+  voices: Voice[]
+  default_voice: string
+}
+
+interface TTSStatus {
+  status: string
+  engine: string
+  available_voices: number
+  gpu_available: boolean
+  supported_languages: string[]
+  supported_formats: string[]
+}
+
+interface SynthesisRequest {
+  text: string
+  voice: string
+  language: string
+  speed: number
+  format: string
+}
+
+interface SynthesisResponse {
+  success: boolean
+  audio_url?: string
+  duration_seconds?: number
+  voice: string
+  language: string
+  error?: string
+}
+
+interface AudioPlayerState {
+  playing: boolean
+  progress: number
+  duration: number
+  src: string | null
+}
+
+// ===== API Functions =====
+
+async function fetchVoices(): Promise<VoicesResponse> {
+  const res = await api('/api/v1/tts/voices')
+  return res.json()
+}
+
+async function fetchStatus(): Promise<TTSStatus> {
+  const res = await api('/api/v1/tts/health')
+  return res.json()
+}
+
+async function synthesize(request: SynthesisRequest): Promise<SynthesisResponse> {
+  const res = await api('/api/v1/tts/synthesize', {
+    method: 'POST',
+    body: JSON.stringify(request),
+  })
+  return res.json()
+}
+
+// ===== Components =====
+
+function VoiceSelector({ voices, selectedVoice, onChange, disabled }: {
+  voices: Voice[]
+  selectedVoice: string
+  onChange: (voice: string) => void
+  disabled: boolean
+}) {
+  return (
+    <Select value={selectedVoice} onValueChange={onChange} disabled={disabled}>
+      <SelectTrigger className="w-full">
+        <SelectValue placeholder="Select voice" />
+      </SelectTrigger>
+      <SelectContent>
+        {voices.map((voice) => (
+          <SelectItem key={voice.id} value={voice.id}>
+            <div className="flex flex-col space-y-1">
+              <span className="font-medium">{voice.name}</span>
+              <span className="text-xs text-muted-foreground">
+                {voice.language} • {voice.gender ?? 'neutral'} {voice.is_default && '• Default'}
+              </span>
+              {voice.description && (
+                <span className="text-xs text-muted-foreground">{voice.description}</span>
+              )}
+            </div>
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
+
+function AudioPlayer({ src, onEnded }: { src: string | null; onEnded?: () => void }) {
+  const [state, setState] = useState<AudioPlayerState>({
+    playing: false,
+    progress: 0,
+    duration: 0,
+    src: null,
+  })
+  const audioRef = useRef<HTMLAudioElement>(null)
+
+  useEffect(() => {
+    if (src) {
+      setState(prev => ({ ...prev, src, playing: true, progress: 0 }))
+    }
+  }, [src])
+
+  const togglePlay = () => {
+    if (!audioRef.current) return
+    if (state.playing) {
+      audioRef.current.pause()
+      setState(prev => ({ ...prev, playing: false }))
+    } else {
+      audioRef.current.play()
+      setState(prev => ({ ...prev, playing: true }))
+    }
+  }
+
+  const handleTimeUpdate = () => {
+    if (!audioRef.current) return
+    setState(prev => ({
+      ...prev,
+      progress: (audioRef.current!.currentTime / audioRef.current!.duration) * 100 || 0,
+      duration: audioRef.current!.duration || 0,
+    }))
+  }
+
+  const handleEnded = () => {
+    setState(prev => ({ ...prev, playing: false, progress: 0 }))
+    onEnded?.()
+  }
+
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60)
+    const secs = Math.floor(seconds % 60)
+    return `${mins}:${secs.toString().padStart(2, '0')}`
+  }
+
+  if (!state.src) return null
+
+  return (
+    <div className="space-y-2">
+      <audio
+        ref={audioRef}
+        src={state.src}
+        onTimeUpdate={handleTimeUpdate}
+        onEnded={handleEnded}
+        onLoadedMetadata={() => setState(prev => ({ ...prev, duration: audioRef.current?.duration || 0 }))}
+      />
+      <div className="flex items-center gap-3">
+        <Button variant="ghost" size="icon" onClick={togglePlay} disabled={!state.src}>
+          {state.playing ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
+        </Button>
+        <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
+          <div
+            className="h-full bg-primary transition-all duration-100"
+            style={{ width: `${state.progress}%` }}
+          />
+        </div>
+        <span className="text-xs text-muted-foreground font-mono w-20 text-right">
+          {formatTime(state.duration * (state.progress / 100))} / {formatTime(state.duration)}
+        </span>
+      </div>
+    </div>
+  )
+}
+
+function SynthesisTab({ voices, defaultVoice }: { voices: Voice[]; defaultVoice: string }) {
+  const { toast } = useToast()
+  const [text, setText] = useState('')
+  const [voice, setVoice] = useState(defaultVoice)
+  const [language, setLanguage] = useState('ted')
+  const [speed, setSpeed] = useState(1.0)
+  const [format, setFormat] = useState('wav')
+  const [audioSrc, setAudioSrc] = useState<string | null>(null)
+  const [duration, setDuration] = useState<number | null>(null)
+
+  const synthesizeMutation = useMutation({
+    mutationFn: synthesize,
+    onSuccess: (data) => {
+      if (data.success && data.audio_url) {
+        setAudioSrc(data.audio_url)
+        setDuration(data.duration_seconds ?? null)
+        toast({ title: 'Synthesis complete', description: `Generated ${data.duration_seconds?.toFixed(1)}s of audio` })
+      } else {
+        toast({ title: 'Synthesis failed', description: data.error ?? 'Unknown error', variant: 'destructive' })
+      }
+    },
+    onError: (error: Error) => {
+      toast({ title: 'Synthesis failed', description: error.message, variant: 'destructive' })
+    },
+  })
+
+  const handleSynthesize = () => {
+    if (!text.trim()) {
+      toast({ title: 'Enter text', description: 'Please enter text to synthesize', variant: 'destructive' })
+      return
+    }
+    synthesizeMutation.mutate({ text, voice, language, speed, format })
+  }
+
+  return (
+    <Card className="flex flex-col h-full">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Mic className="h-5 w-5" />
+          Synthesize Speech
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="flex-1 flex flex-col space-y-4">
+        <div className="space-y-2">
+          <Label htmlFor="text">Text to synthesize</Label>
+          <Textarea
+            id="text"
+            value={text}
+            onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setText(e.target.value)}
+            placeholder="Enter text in Tedim Zolai..."
+            rows={6}
+            className="resize-y"
+          />
+          <p className="text-xs text-muted-foreground">{text.length}/5000 characters</p>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <VoiceSelector voices={voices} selectedVoice={voice} onChange={setVoice} disabled={synthesizeMutation.isPending} />
+          <div className="space-y-2">
+            <Label htmlFor="language">Language</Label>
+            <Select value={language} onValueChange={setLanguage} disabled={synthesizeMutation.isPending}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ted">Tedim Zolai (ted)</SelectItem>
+                <SelectItem value="zolai">Zolai (zolai)</SelectItem>
+                <SelectItem value="zomi">Zomi (zomi)</SelectItem>
+                <SelectItem value="en">English (en)</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <Label htmlFor="speed">Speed: {speed.toFixed(1)}x</Label>
+          </div>
+          <input
+            id="speed"
+            type="range"
+            min={0.5}
+            max={2}
+            step={0.1}
+            value={speed}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSpeed(Number(e.target.value))}
+            disabled={synthesizeMutation.isPending}
+            className="w-full h-2 bg-muted rounded-lg appearance-none accent-primary"
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="format">Output Format</Label>
+          <Select value={format} onValueChange={setFormat} disabled={synthesizeMutation.isPending}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="wav">WAV (uncompressed)</SelectItem>
+              <SelectItem value="mp3">MP3 (compressed)</SelectItem>
+              <SelectItem value="ogg">OGG (compressed)</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <Button
+          onClick={handleSynthesize}
+          disabled={synthesizeMutation.isPending || !text.trim()}
+          className="w-full"
+          size="lg"
+        >
+          {synthesizeMutation.isPending ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Synthesizing...
+            </>
+          ) : (
+            <>
+              <Mic className="mr-2 h-4 w-4" />
+              Synthesize
+            </>
+          )}
+        </Button>
+
+        {audioSrc && (
+          <div className="space-y-2 border-t pt-4">
+            <div className="flex items-center gap-2">
+              <Speaker className="h-5 w-5 text-primary" />
+              <span className="font-medium">Generated Audio</span>
+              {duration && <span className="text-xs text-muted-foreground">{duration.toFixed(1)}s</span>}
+            </div>
+            <AudioPlayer src={audioSrc} />
+            <div className="flex gap-2">
+              <Button variant="outline" asChild>
+                <a href={audioSrc} download={`tts-${voice}.${format}`}>
+                  <Download className="mr-2 h-4 w-4" />
+                  Download
+                </a>
+              </Button>
+              <Button variant="outline" onClick={() => setAudioSrc(null)}>
+                Clear
+              </Button>
+            </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
+function VoicesTab({ voices }: { voices: Voice[] }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Speaker className="h-5 w-5" />
+          Available Voices
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {voices.map((voice) => (
+            <Card key={voice.id} className={voice.is_default ? 'ring-2 ring-primary' : ''}>
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <CardTitle>{voice.name} {voice.is_default && <span className="ml-2 text-xs bg-primary/10 text-primary px-2 py-0.5 rounded">Default</span>}</CardTitle>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-2 text-sm">
+                <p><strong>ID:</strong> <code>{voice.id}</code></p>
+                <p><strong>Language:</strong> {voice.language}</p>
+                <p><strong>Gender:</strong> {voice.gender ?? 'neutral'}</p>
+                {voice.description && <p><strong>Description:</strong> {voice.description}</p>}
+                <p><strong>Publishable:</strong> {voice.is_default ? 'Yes' : 'No'}</p>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
+
+function StatusTab({ status }: { status: TTSStatus }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Settings className="h-5 w-5" />
+          Service Status
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="p-4 bg-muted/50 rounded-lg">
+            <p className="text-sm text-muted-foreground">Status</p>
+            <p className="font-medium text-lg capitalize">{status.status}</p>
+          </div>
+          <div className="p-4 bg-muted/50 rounded-lg">
+            <p className="text-sm text-muted-foreground">Engine</p>
+            <p className="font-medium text-lg">{status.engine}</p>
+          </div>
+          <div className="p-4 bg-muted/50 rounded-lg">
+            <p className="text-sm text-muted-foreground">Available Voices</p>
+            <p className="font-medium text-lg">{status.available_voices}</p>
+          </div>
+          <div className="p-4 bg-muted/50 rounded-lg">
+            <p className="text-sm text-muted-foreground">GPU Acceleration</p>
+            <p className="font-medium text-lg">{status.gpu_available ? 'Enabled' : 'Disabled'}</p>
+          </div>
+        </div>
+        <div>
+          <p className="text-sm text-muted-foreground">Supported Languages</p>
+          <div className="flex flex-wrap gap-2 mt-2">
+            {status.supported_languages.map((lang) => (
+              <span key={lang} className="px-2 py-1 bg-primary/10 text-primary text-sm rounded">{lang}</span>
+            ))}
+          </div>
+        </div>
+        <div>
+          <p className="text-sm text-muted-foreground">Supported Formats</p>
+          <div className="flex flex-wrap gap-2 mt-2">
+            {status.supported_formats.map((fmt) => (
+              <span key={fmt} className="px-2 py-1 bg-muted/50 text-sm rounded">{fmt}</span>
+            ))}
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
+
+// ===== Main TTS Page =====
+
+export function TTS() {
+  const { data: voicesData, isLoading: voicesLoading } = useQuery({
+    queryKey: ['tts', 'voices'],
+    queryFn: fetchVoices,
+  })
+  const { data: statusData, isLoading: statusLoading } = useQuery({
+    queryKey: ['tts', 'status'],
+    queryFn: fetchStatus,
+  })
+
+  if (voicesLoading || statusLoading) {
+    return (
+      <div className="space-y-4 p-6" role="status" aria-live="polite">
+        <div className="h-8 w-48 animate-pulse bg-muted rounded" />
+        <div className="h-24 w-full animate-pulse bg-muted rounded" />
+        <div className="h-24 w-full animate-pulse bg-muted rounded" />
+      </div>
+    )
+  }
+
+  const voices = voicesData?.voices ?? []
+  const defaultVoice = voicesData?.default_voice ?? 'zolai-default'
+  const status = statusData ?? { status: 'unknown', engine: 'unknown', available_voices: 0, gpu_available: false, supported_languages: [], supported_formats: [] }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold">TTS Studio</h1>
+          <p className="text-muted-foreground">Text-to-speech synthesis for Tedim Zolai</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className={`px-2 py-1 text-xs rounded-full ${status.status === 'ok' ? 'bg-green-500/20 text-green-500' : 'bg-red-500/20 text-red-500'}`}>
+            {status.status === 'ok' ? '● Online' : '● Offline'}
+          </span>
+        </div>
+      </div>
+
+      <Tabs defaultValue="synthesize" className="space-y-4">
+        <TabsList>
+          <TabsTrigger value="synthesize">Synthesize</TabsTrigger>
+          <TabsTrigger value="voices">Voices</TabsTrigger>
+          <TabsTrigger value="status">Status</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="synthesize">
+          <SynthesisTab voices={voices} defaultVoice={defaultVoice} />
+        </TabsContent>
+
+        <TabsContent value="voices">
+          <VoicesTab voices={voices} />
+        </TabsContent>
+
+        <TabsContent value="status">
+          <StatusTab status={status} />
+        </TabsContent>
+      </Tabs>
+    </div>
+  )
+}
+
+// Need React for the AudioPlayer component
