@@ -19,6 +19,7 @@ import {
   SearchIcon,
   Settings2,
   ShieldCheck,
+  Sparkles,
   Sun,
   type LucideIcon,
 } from 'lucide-react'
@@ -70,6 +71,7 @@ const ROUTE_ICONS: Record<string, LucideIcon> = {
   'nav-search': SearchIcon,
   'nav-rag': MessageSquareQuote,
   'nav-assistant': MessageSquareQuote,
+  'nav-playground': Sparkles,
   'nav-agent': Bot,
   'nav-orchestra': Network,
   'nav-data': Database,

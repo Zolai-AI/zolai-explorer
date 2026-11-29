@@ -5,6 +5,7 @@ import {
   Database,
   ExternalLink,
   FileText,
+  Sparkles,
   Gauge,
   KeyRound,
   Link2,
@@ -56,6 +57,7 @@ const NAV_ICONS: Record<RouteIconName, LucideIcon> = {
   key: KeyRound,
   'file-text': FileText,
   'shield-check': ShieldCheck,
+  sparkles: Sparkles,
 }
 
 /**

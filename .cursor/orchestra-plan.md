@@ -1,5 +1,6 @@
 ## Goal
 
+**Last reviewed:** 2026-11-25 (workspace plan refresh; verify statuses against current repo evidence before execution)
 Hide the warn-mode `AuthBanner` whenever `GET /auth/me` reports a non-anonymous role (session or API key), so a signed-in admin never sees a Sign-in CTA nag.
 
 ## Context alignment

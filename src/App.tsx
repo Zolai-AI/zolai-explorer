@@ -24,6 +24,7 @@ const Links = lazy(() => import('./routes/Links').then((m) => ({ default: m.Link
 const Login = lazy(() => import('./routes/Login').then((m) => ({ default: m.Login })))
 const Settings = lazy(() => import('./routes/Settings').then((m) => ({ default: m.Settings })))
 const Assistant = lazy(() => import('./routes/Assistant').then((m) => ({ default: m.Assistant })))
+const Playground = lazy(() => import('./routes/Playground').then((m) => ({ default: m.Playground })))
 const Agent = lazy(() => import('./routes/Agent').then((m) => ({ default: m.Agent })))
 const Orchestra = lazy(() => import('./routes/Orchestra').then((m) => ({ default: m.Orchestra })))
 const Review = lazy(() => import('./routes/Review').then((m) => ({ default: m.Review })))
@@ -149,6 +150,7 @@ const PAGES: Record<RoutePath, ReactNode> = {
   '/search': <Search />,
   '/rag': <Rag />,
   '/assistant': <Assistant />,
+  '/playground': <Playground />,
   '/agent': <Agent />,
   '/orchestra': <Orchestra />,
   '/data': <Data />,

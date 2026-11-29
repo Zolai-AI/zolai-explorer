@@ -52,6 +52,7 @@ export type RouteIconName =
   | 'key'
   | 'file-text'
   | 'shield-check'
+  | 'sparkles'
 
 export type RouteSpec = {
   /** Stable id. The command palette exposes these as `nav-{id}`. */
@@ -166,6 +167,16 @@ export const ROUTES = [
     minRole: 'anonymous',
     icon: 'message',
     keywords: 'assistant chat conversation retrieval citations',
+    nav: true,
+  },
+  {
+    id: 'playground',
+    path: '/playground',
+    label: 'Playground',
+    description: 'Test prompts, vibes, and advanced model settings',
+    minRole: 'anonymous',
+    icon: 'sparkles',
+    keywords: 'playground prompt vibe system prompt templates test sandbox advanced temperature',
     nav: true,
   },
   {

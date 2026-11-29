@@ -45,11 +45,16 @@ export function assistantChatBody(
   message: string,
   selection?: ProviderSelection,
   userApiKey?: string,
+  extras?: ChatExtras,
 ): Record<string, unknown> {
   const body: Record<string, unknown> = { message }
   if (selection?.provider) body.provider = selection.provider
   if (selection?.model) body.model = selection.model
   if (userApiKey) body.api_key = userApiKey
+  if (extras?.systemPrompt?.trim()) body.system_prompt = extras.systemPrompt.trim()
+  if (extras?.vibe && extras.vibe !== 'balanced') body.vibe = extras.vibe
+  if (typeof extras?.temperature === 'number') body.temperature = extras.temperature
+  if (typeof extras?.maxTokens === 'number') body.max_tokens = extras.maxTokens
   return body
 }
 
@@ -58,12 +63,13 @@ export async function postAssistantChat(
   mode: AssistantMode = 'public',
   selection?: ProviderSelection,
   userApiKey?: string,
+  extras?: ChatExtras,
 ): Promise<ChatResponse> {
   return parseOrThrow(
     ChatResponseSchema,
     await apiPost<unknown>(
       assistantChatPath(mode),
-      assistantChatBody(message, selection, userApiKey),
+      assistantChatBody(message, selection, userApiKey, extras),
       { timeoutMs: ASSISTANT_TIMEOUT_MS },
     ),
     'assistant chat',
@@ -77,11 +83,90 @@ export function useAssistantChat() {
       mode = 'public',
       selection,
       userApiKey,
+      extras,
     }: {
       message: string
       mode?: AssistantMode
       selection?: ProviderSelection
       userApiKey?: string
-    }): Promise<ChatResponse> => postAssistantChat(message, mode, selection, userApiKey),
+      extras?: ChatExtras
+    }): Promise<ChatResponse> => postAssistantChat(message, mode, selection, userApiKey, extras),
   })
+}
+
+/** Response style/tone presets layered on top of the server's built-in prompt. */
+export type VibeId =
+  | 'balanced'
+  | 'teacher'
+  | 'concise'
+  | 'detailed'
+  | 'formal'
+  | 'casual'
+  | 'scholar'
+  | 'creative'
+
+export interface VibePreset {
+  id: VibeId
+  label: string
+  description: string
+}
+
+export const VIBES: readonly VibePreset[] = [
+  { id: 'balanced', label: 'Balanced', description: 'Clear and neutral' },
+  { id: 'teacher', label: 'Teacher', description: 'Step-by-step and encouraging' },
+  { id: 'concise', label: 'Concise', description: 'Short and direct' },
+  { id: 'detailed', label: 'Detailed', description: 'Thorough with context' },
+  { id: 'formal', label: 'Formal', description: 'Professional tone' },
+  { id: 'casual', label: 'Casual', description: 'Friendly and relaxed' },
+  { id: 'scholar', label: 'Scholar', description: 'Precise and evidence-focused' },
+  { id: 'creative', label: 'Creative', description: 'Engaging while accurate' },
+] as const
+
+/** Optional per-request customization: tone preset, extra instructions, generation knobs. */
+export interface ChatExtras {
+  vibe?: VibeId
+  systemPrompt?: string
+  temperature?: number
+  maxTokens?: number
+}
+
+export interface PromptTemplate {
+  id: string
+  label: string
+  description: string
+  prompt: string
+  systemPrompt?: string
+  vibe?: VibeId
+}
+
+export const PROMPT_TEMPLATES: readonly PromptTemplate[] = [
+  { id: 'translate-en', label: 'Translate to English', description: 'Zolai sentence → natural English', vibe: 'balanced', prompt: 'Hong kici nangawn huai mah hiam?' },
+  { id: 'translate-zolai', label: 'Translate to Zolai', description: 'English → Tedim Zolai', vibe: 'formal', systemPrompt: 'Translate naturally into Tedim Zolai (ZVS 2018 orthography). Preserve meaning and tone.', prompt: 'Where are you going tomorrow?' },
+  { id: 'explain-word', label: 'Explain a word', description: 'Meaning, usage, examples', vibe: 'teacher', prompt: 'What does "lungdam" mean?' },
+  { id: 'grammar-check', label: 'Grammar check', description: 'Check and improve a sentence', vibe: 'detailed', prompt: 'Check this sentence: Ka pai nuam hi.' },
+  { id: 'verse-study', label: 'Verse study', description: 'Grounded passage explanation', vibe: 'scholar', prompt: 'Explain John 3:16 with its context.' },
+  { id: 'chat-tutor', label: 'Language tutor', description: 'Practice with a friendly tutor', vibe: 'teacher', systemPrompt: 'Act as a friendly Zolai language tutor. Give gentle corrections and examples.', prompt: 'Help me practice introducing myself in Zolai.' },
+] as const
+
+const CUSTOM_PROMPTS_KEY = 'zolai-explorer-custom-prompts-v1'
+
+export function loadCustomPrompts(): PromptTemplate[] {
+  if (typeof window === 'undefined') return []
+  try {
+    const raw = window.localStorage.getItem(CUSTOM_PROMPTS_KEY)
+    if (!raw) return []
+    const parsed = JSON.parse(raw) as unknown
+    if (!Array.isArray(parsed)) return []
+    return parsed.filter(
+      (p): p is PromptTemplate =>
+        !!p && typeof p === 'object' && typeof (p as PromptTemplate).id === 'string' && typeof (p as PromptTemplate).label === 'string',
+    )
+  } catch {
+    return []
+  }
+}
+
+export function saveCustomPrompts(prompts: PromptTemplate[]): void {
+  if (typeof window === 'undefined') return
+  window.localStorage.setItem(CUSTOM_PROMPTS_KEY, JSON.stringify(prompts))
 }

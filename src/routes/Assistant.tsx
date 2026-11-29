@@ -10,9 +10,19 @@ import {
   ThumbsUp,
   ThumbsDown,
   SlidersHorizontal,
+  Sparkles,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { useAssistantChat, type AssistantMode } from '../features/assistant/api'
+import {
+  useAssistantChat,
+  VIBES,
+  PROMPT_TEMPLATES,
+  loadCustomPrompts,
+  saveCustomPrompts,
+  type AssistantMode,
+  type VibeId,
+  type PromptTemplate,
+} from '../features/assistant/api'
 import { useProviderCatalog } from '../features/providers/api'
 import { Card } from '../components/Card'
 import { Empty } from '../components/Empty'
@@ -108,6 +118,10 @@ export function Assistant() {
   const isAdmin = can(role, 'admin')
   const [mode, setMode] = useState<AssistantMode>('public')
   const [message, setMessage] = useState('')
+  const [vibe, setVibe] = useState<VibeId>('balanced')
+  const [systemPrompt, setSystemPrompt] = useState('')
+  const [showStyle, setShowStyle] = useState(false)
+  const [customPrompts, setCustomPrompts] = useState<PromptTemplate[]>(() => loadCustomPrompts())
   // Optional per-request target; empty means "no override" so the server keeps
   // resolving its own configured provider.
   const [selection, setSelection] = useState<ProviderSelection>({ provider: '', model: '' })
@@ -155,6 +169,10 @@ export function Assistant() {
           message: clean,
           mode: activeMode,
           selection,
+          extras: {
+            vibe,
+            systemPrompt: systemPrompt.trim() || undefined,
+          },
           // Public-only: never carry a pasted key onto the admin route.
           userApiKey: activeMode === 'public' ? userApiKey || undefined : undefined,
         },
@@ -179,7 +197,7 @@ export function Assistant() {
         },
       )
     },
-    [activeMode, chat, selection, userApiKey],
+    [activeMode, chat, selection, userApiKey, vibe, systemPrompt],
   )
 
   const submit = useCallback(
@@ -328,6 +346,119 @@ export function Assistant() {
               a line
             </FieldDescription>
           </Field>
+
+          <div className="rounded-lg border border-border/60 bg-muted/20 p-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="max-lg:h-10"
+                aria-expanded={showStyle}
+                aria-controls="assistant-style"
+                onClick={() => setShowStyle(!showStyle)}
+              >
+                <Sparkles className="size-4" aria-hidden />
+                {showStyle ? 'Hide style' : 'Style & prompts'}
+              </Button>
+              <span className="text-[11px] text-muted-foreground">Vibe</span>
+              <div className="flex flex-wrap gap-1">
+                {VIBES.map((v) => (
+                  <button
+                    key={v.id}
+                    type="button"
+                    onClick={() => setVibe(v.id)}
+                    aria-pressed={vibe === v.id}
+                    className={`rounded-full border px-2 py-0.5 text-[11px] transition-colors ${
+                      vibe === v.id
+                        ? 'border-primary/40 bg-primary/10 text-primary'
+                        : 'border-border/60 text-muted-foreground hover:text-foreground'
+                    }`}
+                    aria-label={`${v.label} — ${v.description}`}
+                  >
+                    {v.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {showStyle && (
+              <div id="assistant-style" className="mt-3 flex flex-col gap-3">
+                <Field>
+                  <FieldLabel htmlFor="assistant-system-prompt">Custom system prompt</FieldLabel>
+                  <Textarea
+                    id="assistant-system-prompt"
+                    value={systemPrompt}
+                    onChange={(event) => setSystemPrompt(event.target.value.slice(0, 4000))}
+                    placeholder="Extra instructions for this assistant — e.g. answer in short bullets and include a Zolai example."
+                    className="min-h-20 text-sm"
+                  />
+                  <FieldDescription>
+                    Layered on top of the built-in prompt for this conversation only ({systemPrompt.length}/4000).
+                  </FieldDescription>
+                </Field>
+
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-xs font-medium">Prompt templates</span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {[...PROMPT_TEMPLATES, ...customPrompts].map((t) => (
+                      <div
+                        key={t.id}
+                        className="flex items-center gap-1 rounded-md border border-border/60 bg-background px-2 py-1"
+                      >
+                        <button
+                          type="button"
+                          className="text-left"
+
+                          onClick={() => {
+                            setMessage(t.prompt)
+                            if (t.systemPrompt !== undefined) setSystemPrompt(t.systemPrompt)
+                            if (t.vibe) setVibe(t.vibe)
+                            composerRef.current?.focus()
+                          }}
+                        >
+                          <span className="text-[11px] font-medium">{t.label}</span>
+                          <span className="ml-1 text-[11px] text-muted-foreground">{t.description}</span>
+                        </button>
+                        {t.id.startsWith('custom-') && (
+                          <button
+                            type="button"
+                            className="text-[11px] text-muted-foreground hover:text-destructive"
+                            aria-label="Remove saved prompt"
+                            onClick={() => {
+                              const next = customPrompts.filter((c) => c.id !== t.id)
+                              setCustomPrompts(next)
+                              saveCustomPrompts(next)
+                            }}
+                          >
+                            ×
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                  <SavePromptRow
+                    onSave={(label) => {
+                      const next: PromptTemplate[] = [
+                        {
+                          id: `custom-${Date.now()}`,
+                          label,
+                          description: 'Saved prompt',
+                          prompt: message,
+                          systemPrompt: systemPrompt || undefined,
+                          vibe,
+                        },
+                        ...customPrompts,
+                      ].slice(0, 20)
+                      setCustomPrompts(next)
+                      saveCustomPrompts(next)
+                    }}
+                    disabled={!message.trim()}
+                  />
+                </div>
+              </div>
+            )}
+          </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <Button type="submit" disabled={!message.trim() || chat.isPending} className="h-10">
@@ -694,5 +825,34 @@ export function ToolsPanel({
     >
       <ToolCallList calls={calls} />
     </Card>
+  )
+}
+
+/** One-line "save the current exchange as a reusable prompt template" row. */
+function SavePromptRow({ onSave, disabled }: { onSave: (label: string) => void; disabled: boolean }) {
+  const [label, setLabel] = useState('')
+  return (
+    <div className="flex items-center gap-2">
+      <Input
+        value={label}
+        onChange={(event) => setLabel(event.target.value)}
+        placeholder="Name this prompt…"
+        className="h-8 max-w-48 text-xs"
+        aria-label="Template name"
+      />
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="max-lg:h-10"
+        disabled={disabled || !label.trim()}
+        onClick={() => {
+          onSave(label.trim())
+          setLabel('')
+        }}
+      >
+        Save as template
+      </Button>
+    </div>
   )
 }
