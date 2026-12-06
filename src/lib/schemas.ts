@@ -1073,12 +1073,14 @@ export function parseOrThrow<T extends z.ZodType>(
 export const IPAWordPairSchema = z.object({
   word: str,
   ipa: str,
+  source: str,
 })
 export type IPAWordPair = z.infer<typeof IPAWordPairSchema>
 
-/** GET /ipa/words — { words: IPAWordPair[] }. */
+/** GET /ipa/words — { items: IPAWordPair[], next_cursor?: string }. */
 export const IPAWordListSchema = z.object({
-  words: z.array(IPAWordPairSchema).catch([]),
+  items: z.array(IPAWordPairSchema).catch([]),
+  next_cursor: z.string().nullish().catch(null),
 })
 export type IPAWordList = z.infer<typeof IPAWordListSchema>
 

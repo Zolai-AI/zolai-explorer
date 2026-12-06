@@ -40,9 +40,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../components/ui/select'
-import { IPAWordPair } from '../lib/schemas'
+import type { IPAWordPair } from '../lib/schemas'
 import {
-  endpointPath,
   useIPAWords,
   useIPAWord,
   useUpdateIPAWord,
@@ -66,9 +65,9 @@ export function IPAWords() {
     q: q || undefined,
   })
 
-  const words = capabilities?.words ?? []
-  const hasMore = Boolean(words.length === ITEMS_PER_PAGE)
-  const nextCursor = words[words.length - 1]?.word
+  const words = capabilities?.items ?? []
+  const hasMore = Boolean(capabilities?.next_cursor != null)
+  const nextCursor = capabilities?.next_cursor ?? undefined
 
   const fillAll = useIPAFromZolai()
   const updateIPA = useUpdateIPAWord()
