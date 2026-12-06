@@ -26,3 +26,23 @@ describe('Links — the path is shown, not repeated in a tooltip (candidate #8)'
     expect(CODE).toMatch(/<code\b[^>]*>\s*\{path\}/)
   })
 })
+
+
+describe('Links — raw paths hidden behind dev toggle (issue #9)', () => {
+  const SOURCE = readFileSync(fileURLToPath(new URL('./Links.tsx', import.meta.url)), 'utf8')
+  const CODE = SOURCE.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')
+
+  it('imports IS_DEV from the api module', () => {
+    expect(CODE).toMatch(/IS_DEV/)
+  })
+
+  it('masks the path when not in dev mode', () => {
+    expect(CODE).toMatch(/path\s*=\s*IS_DEV\s*\?\s*rawPath/)
+    expect(CODE).toMatch(/\/api\/v1\/…/)
+  })
+
+  it('only enables copy in dev mode', () => {
+    expect(CODE).toMatch(/canCopy\s*=\s*IS_DEV/)
+  })
+})
+

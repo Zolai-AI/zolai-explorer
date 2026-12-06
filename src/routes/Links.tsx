@@ -14,7 +14,7 @@ import {
   TableRow,
 } from '../components/ui/table'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../components/ui/tooltip'
-import { DOCS_URL, HEALTH_URL, METRICS_URL, REVIEW_URL, resolveUrl } from '../lib/api'
+import { DOCS_URL, HEALTH_URL, METRICS_URL, REVIEW_URL, resolveUrl, IS_DEV } from '../lib/api'
 import {
   API_GAPS,
   AREA_LABELS,
@@ -163,15 +163,22 @@ export function Links() {
 
 function EndpointRow({ spec }: { spec: EndpointSpec }) {
   const [copied, setCopied] = useState(false)
-  const path = publicPath(spec)
+  const rawPath = publicPath(spec)
   // `publicPath` is the documented path; `resolveUrl` joins it onto `API_BASE`
   // (an absolute origin in production, same-origin behind the test origin).
   const linkable = spec.method === 'GET'
-  const href = linkable ? resolveUrl(path) : ''
+  const href = linkable ? resolveUrl(rawPath) : ''
+
+  // Raw paths are developer-facing: show them in full only in dev mode. In
+  // production the display is masked so the versioned surface isn't leaked
+  // to every visitor (issue #9). The href stays real so GET links still work.
+  const path = IS_DEV ? rawPath : '/api/v1/…'
+  const canCopy = IS_DEV && linkable
 
   const copy = async () => {
+    if (!canCopy) return
     try {
-      await navigator.clipboard.writeText(path)
+      await navigator.clipboard.writeText(rawPath)
       setCopied(true)
       toast.success('Copied', { description: path })
       setTimeout(() => setCopied(false), 1500)
