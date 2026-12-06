@@ -821,6 +821,49 @@ export const CorrectionResponseSchema = z.object({
 })
 export type CorrectionResponse = z.infer<typeof CorrectionResponseSchema>
 
+
+/* ------------------------------------------------------------------ tts */
+
+/** One registry voice from GET /api/v1/tts/voices/{voice_key}. */
+export const TtsVoiceSchema = z.object({
+  voice_key: str,
+  provider: str,
+  provider_voice_id: str,
+  style_default: z.string().nullish().catch(null),
+  is_active: bool,
+  legal_status: str,
+  legal_notes: z.string().nullish().catch(null),
+  publishable: bool,
+})
+export type TtsVoice = z.infer<typeof TtsVoiceSchema>
+
+export const TtsVoiceListSchema = z.object({
+  count: num,
+  voices: z.array(TtsVoiceSchema).catch([]),
+})
+export type TtsVoiceList = z.infer<typeof TtsVoiceListSchema>
+
+/** One generation row from GET /api/v1/tts/generations. */
+export const TtsGenerationSchema = z.object({
+  id: num,
+  voice_id: str,
+  batch_id: str,
+  input_sha256: str,
+  source_ref: z.string().nullish().catch(null),
+  model: str,
+  api_version: str,
+  style: str,
+  manifest_path: z.string().nullish().catch(null),
+  created_at: str,
+})
+export type TtsGeneration = z.infer<typeof TtsGenerationSchema>
+
+export const TtsGenerationListSchema = z.object({
+  count: num,
+  generations: z.array(TtsGenerationSchema).catch([]),
+})
+export type TtsGenerationList = z.infer<typeof TtsGenerationListSchema>
+
 /* ------------------------------------------------------------------ agent */
 
 /** One run phase (`research` / `build` / `review` / `shipped`). */

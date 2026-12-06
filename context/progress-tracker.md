@@ -17,6 +17,8 @@ Update this file after every meaningful implementation change.
 - React + Vite + shadcn/ui architecture unchanged; no framework migration or new component kit (source: AGENTS.md).
 - Existing shadcn components and styling utilities reused; no dependency edits in the alignment pass (source: AGENTS.md).
 
+
+- 2026-12-06 — Added read-only zolai-tts registry bindings to the explorer studio (endpoints, schemas, React Query hooks, tests); `/tts` panel registration deferred — origin/main already registers a `/tts` synthesis studio (minRole `anonymous`, `src/routes/TTS.tsx`); consolidate the two panels before wiring. Files: `src/lib/endpoints.ts` (new `tts` area, 3 endpoint specs), `src/components/Sidebar.tsx` (`Volume2` icon available in NAV_ICONS; not yet registered), `src/lib/schemas.ts` (TtsVoice, TtsVoiceList, TtsGeneration, TtsGenerationList), `src/features/tts/api.ts` (fetch + React Query hooks), `src/routes/Tts.tsx` (ready voice-registry panel, not yet routed), `src/features/tts/api.test.ts` + `src/routes/Tts.test.tsx` (transport and source guards), `README.md` (endpoint table rows). No API surface changed — zolai-core's existing read-only TTS routes are consumed as-is. zolai-core and zolai-tts untouched from this repo.
 ## In Progress
 
 - Known upstream gaps are tracked in `docs/OPEN-ISSUES.md` and the in-app links page (source: AGENTS.md, README.md).

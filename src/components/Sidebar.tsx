@@ -18,7 +18,11 @@ import {
   Search,
   Settings2,
   ShieldCheck,
+<<<<<<< HEAD
   Type,
+=======
+  Volume2,
+>>>>>>> 8e872be220ecad185d863720b37953a1f103a6e1
   type LucideIcon,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -61,7 +65,11 @@ const NAV_ICONS: Record<RouteIconName, LucideIcon> = {
   'file-text': FileText,
   'shield-check': ShieldCheck,
   sparkles: Sparkles,
+<<<<<<< HEAD
   ipa: Type,
+=======
+  'volume-2': Volume2,
+>>>>>>> 8e872be220ecad185d863720b37953a1f103a6e1
 }
 
 /**

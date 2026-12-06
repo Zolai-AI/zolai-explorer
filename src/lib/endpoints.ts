@@ -32,6 +32,7 @@ export type EndpointArea =
   | 'agent'
   | 'learning'
   | 'knowledge'
+  | 'tts'
   | 'admin'
   | 'roles'
   | 'tts'
@@ -1051,6 +1052,39 @@ export const ENDPOINTS: readonly EndpointSpec[] = [
     limit: 'none',
     note: 'Correct fields on a whitelisted row. Each corrected field writes an audit row; review_status set to "reviewed" where the column exists.',
   },
+  {
+    id: 'tts.voices.list',
+    method: 'GET',
+    template: '/tts/voices',
+    area: 'tts',
+    scope: '',
+    limitDefault: null,
+    limitMax: null,
+    limit: 'none',
+    note: 'Active TTS voices in the shared registry (member-gated read-only surface). Lists voice_key, provider, provider_voice_id, legal_status and publishable flag.',
+  },
+  {
+    id: 'tts.voices.get',
+    method: 'GET',
+    template: '/tts/voices/{voice_key}',
+    area: 'tts',
+    scope: '',
+    limitDefault: null,
+    limitMax: null,
+    limit: 'none',
+    note: 'One registry voice by voice_key — 404 for unknown keys. Plain scalars only, no secrets.',
+  },
+  {
+    id: 'tts.generations.list',
+    method: 'GET',
+    template: '/tts/generations',
+    area: 'tts',
+    scope: '',
+    limitDefault: 50,
+    limitMax: 500,
+    limit: 'query',
+    note: 'Read-only slice of the TTS generation log, newest first. Optional batch_id filter and a capped page size.',
+  },
 ] as const
 
 /** Derived id union — `endpointPath()` only accepts a real id. */
@@ -1074,6 +1108,7 @@ export const AREA_LABELS: Record<EndpointArea, string> = {
   agent: 'Agent',
   learning: 'Learning agents',
   knowledge: 'Knowledge',
+  tts: 'TTS',
   admin: 'Admin (role-gated)',
   roles: 'Roles & requests',
   tts: 'TTS voices',
@@ -1190,6 +1225,8 @@ export function clampLimit(id: EndpointId, limit: number): number {
   if (!Number.isFinite(value)) return Math.min(spec?.limitDefault ?? 20, max)
   return Math.min(Math.max(value, 1), max)
 }
+
+
 
 /**
  * Known API gaps, stated plainly so an empty panel is never read as a bug in
