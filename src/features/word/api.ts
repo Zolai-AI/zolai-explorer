@@ -246,6 +246,7 @@ export type WordSubResource =
   | 'forms'
   | 'related'
   | 'morphology'
+  | 'ipa'
 
 /** Registry id per sub-resource tab — the limit control clamps through it. */
 export const SUB_RESOURCE_ENDPOINT: Record<WordSubResource, EndpointId> = {
@@ -256,6 +257,7 @@ export const SUB_RESOURCE_ENDPOINT: Record<WordSubResource, EndpointId> = {
   forms: 'word.forms',
   related: 'word.related',
   morphology: 'word.morphology',
+  ipa: 'ipa.word',
 }
 
 export const WORD_SUB_RESOURCES: { key: WordSubResource; label: string; hint: string }[] = [
@@ -293,5 +295,10 @@ export const WORD_SUB_RESOURCES: { key: WordSubResource; label: string; hint: st
     key: 'morphology',
     label: 'Morphology',
     hint: 'GET /word/{w}/morphology — agglutinative breakdown (prefix, stem, suffix, root, POS)',
+  },
+  {
+    key: 'ipa',
+    label: 'IPA',
+    hint: 'GET /ipa/word/{w} — phonetic transcription; PUT /ipa/word/{w} to edit (admin).',
   },
 ]

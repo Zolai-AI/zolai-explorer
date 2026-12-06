@@ -67,6 +67,7 @@ import type {
   WordContext,
   Word,
   WordMorphology,
+  IPAWordPair,
 } from '../lib/schemas'
 import { formatCount, formatScore, isNonEmptyArray, isNonEmptyRecord, percent } from '../lib/format'
 import { DEFAULT_WORD_TAB, pathOf, wordPanelFromSearch, wordSearch } from '../lib/routes'
@@ -154,6 +155,7 @@ export function Word() {
   const forms = useWordForms(word, limits.forms)
   const related = useWordRelated(word, limits.related)
   const morphology = useWordMorphology(word)
+  const ipa = useIPAWord(word)
 
   const speakWord = useWordSpeak()
   const [audioSrc, setAudioSrc] = useState<string | null>(null)
@@ -380,6 +382,7 @@ export function Word() {
                   forms,
                   related,
                   morphology,
+                  ipa,
                 }[resource.key]
                 return (
                   <TabsContent key={resource.key} value={resource.key} className="mt-3">
@@ -483,6 +486,7 @@ function WordSummary({ data }: { data: Word }) {
         </div>
 
         <TagRow label="POS" values={data.pos} emptyLabel="not tagged" tone="sky" />
+        <TagRow label="IPA" values={[data.ipa]} emptyLabel="not transcribed" tone="emerald" />
         <TagRow label="Sources" values={data.sources} emptyLabel="none" tone="slate" />
       </Card>
 
@@ -781,6 +785,29 @@ function MorphologyPanel({ data }: { data: WordMorphology }) {
 }
 
 /**
+ * IPAPanel displays the IPA phonetic transcription of a word.
+ */
+function IPAPanel({ data }: { data: IPAWordPair }) {
+  return (
+    <div className="flex flex-col gap-3">
+      {data.ipa ? (
+        <div className="flex items-start gap-4">
+          <div className="flex flex-col gap-1">
+            <p className="text-xs font-medium tracking-wider text-muted-foreground uppercase">IPA</p>
+            <p className="text-lg font-mono text-sky-500 dark:text-sky-400">{data.ipa}</p>
+          </div>
+          <div className="ml-auto">
+            <CopyValue value={data.ipa} label="Copy IPA" />
+          </div>
+        </div>
+      ) : (
+        <Empty compact title="Not populated" hint="GET /ipa/word/{w} returns no IPA reading for this entry." />
+      )}
+    </div>
+  )
+}
+
+/**
  * "Fill All / Relearn All": POST /word/fill-all runs the morphology analyzer
  * over every distinct word and returns per-word breakdowns. The button lives
  * in the Morphology tab, shows loading while the run is in flight, and renders
@@ -919,6 +946,8 @@ function SubResourcePanel({
           <MorphologyPanel data={morphology} />
         </div>
       )
+    case 'ipa':
+      return <IPAPanel data={ipa.data ?? {}} />
     default: {
       const _exhaustive: never = tab
       void _exhaustive

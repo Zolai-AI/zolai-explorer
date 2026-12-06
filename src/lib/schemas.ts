@@ -90,6 +90,7 @@ export const WordSchema = z.object({
   grammar_usage: z.array(record).catch([]),
   sources: strArray,
   confidence: num,
+  ipa: str,
 })
 export type Word = z.infer<typeof WordSchema>
 
@@ -1066,3 +1067,44 @@ export function parseOrThrow<T extends z.ZodType>(
   }
   return result.data
 }
+/* ------------------------------------------------------------------ ipa */
+
+/** One word + IPA reading pair from GET /api/v1/ipa/words. */
+export const IPAWordPairSchema = z.object({
+  word: str,
+  ipa: str,
+})
+export type IPAWordPair = z.infer<typeof IPAWordPairSchema>
+
+/** GET /ipa/words — { words: IPAWordPair[] }. */
+export const IPAWordListSchema = z.object({
+  words: z.array(IPAWordPairSchema).catch([]),
+})
+export type IPAWordList = z.infer<typeof IPAWordListSchema>
+
+/** PUT /ipa/word/{word} request body. */
+export const IPAWordRequestSchema = z.object({
+  ipa: str,
+})
+export type IPAWordRequest = z.infer<typeof IPAWordRequestSchema>
+
+/** GET /ipa/word/{word} response. */
+export const IPAWordResponseSchema = z.object({
+  word: str,
+  ipa: str,
+})
+export type IPAWordResponse = z.infer<typeof IPAWordResponseSchema>
+
+/** POST /ipa/word/{word}/from-zolai request body. */
+export const IPAFromZolaiRequestSchema = z.object({
+  word: str,
+})
+export type IPAFromZolaiRequest = z.infer<typeof IPAFromZolaiRequestSchema>
+
+/** POST /ipa/word/{word}/from-zolai response. */
+export const IPAFromZolaiResponseSchema = z.object({
+  word: str,
+  ipa: str,
+})
+export type IPAFromZolaiResponse = z.infer<typeof IPAFromZolaiResponseSchema>
+

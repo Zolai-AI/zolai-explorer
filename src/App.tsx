@@ -30,6 +30,7 @@ const Orchestra = lazy(() => import('./routes/Orchestra').then((m) => ({ default
 const Review = lazy(() => import('./routes/Review').then((m) => ({ default: m.Review })))
 const TTS = lazy(() => import('./routes/TTS').then((m) => ({ default: m.TTS })))
 const IPA = lazy(() => import('./routes/IPA').then((m) => ({ default: m.IPA })))
+const IPAWords = lazy(() => import('./routes/IPAWords').then((m) => ({ default: m.IPAWords })))
 const Telegram = lazy(() => import('./routes/Telegram').then((m) => ({ default: m.Telegram })))
 const Contribute = lazy(() => import('./routes/Contribute').then((m) => ({ default: m.Contribute })))
 const Requests = lazy(() => import('./routes/Requests').then((m) => ({ default: m.Requests })))
@@ -164,6 +165,7 @@ const PAGES: Record<RoutePath, ReactNode> = {
   '/settings': <Settings />,
   '/tts': <TTS />,
   '/ipa': <IPA />,
+  '/ipa/words': <IPAWords />,
   '/telegram': <Telegram />,
 }
 
