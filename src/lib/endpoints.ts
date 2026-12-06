@@ -38,6 +38,7 @@ export type EndpointArea =
   | 'notifications'
   | 'records'
   | 'metrics'
+  | 'ipa'
 
 /**
  * Where the `limit` parameter travels on a route.
@@ -1079,6 +1080,7 @@ export const AREA_LABELS: Record<EndpointArea, string> = {
   notifications: 'Notifications',
   records: 'Records & audit',
   metrics: 'Metrics & ops',
+  ipa: 'IPA Bridge',
 }
 
 /**

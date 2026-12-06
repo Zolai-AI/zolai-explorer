@@ -225,7 +225,7 @@ export async function speakWord(input: SpeakWordInput): Promise<SpeakWordRespons
   return apiPost<SpeakWordResponse>(endpointPath('tts.synthesize'), {
     text: input.text,
     voice: input.voice ?? 'zolai-default',
-    language: input.language ?? 'ted',
+    language: input.language ?? 'ctd',
     speed: input.speed ?? 1.0,
     format: input.format ?? 'wav',
   })
