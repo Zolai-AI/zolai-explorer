@@ -2,6 +2,8 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import fs from 'node:fs'
+import path from 'node:path'
 
 /**
  * Zolai Explorer — Studio workbench for the live Zolai Core API.
@@ -29,21 +31,6 @@ export default defineConfig({
     chunkSizeWarningLimit: 900,
     rollupOptions: {
       output: {
-        /*
-         * Vendor splitting. The whole app shipped as one ~1.37MB chunk, which a
-         * phone has to download before it can paint anything. Route-level
-         * React.lazy is the bigger win but it cannot work here: the test
-         * suite renders pages with react-dom/server, and a suspended lazy
-         * component cannot be resolved synchronously, so it would throw.
-         *
-         * Splitting the vendors instead gets the same parallelism and caching
-         * (unchanged deps stay cached across deploys) without touching a single
-         * component, so all the render tests keep passing.
-         *
-         * recharts is the one worth calling out: it is only reachable from the
-         * dashboard/data charts, but it was the single largest contributor to
-         * the initial payload.
-         */
         manualChunks(id: string) {
           if (!id.includes('node_modules')) return
           if (/[\\/]node_modules[\\/](recharts|d3-|victory-|internmap|delaunator|robust-predicates)[\\/]/.test(id)) {
@@ -65,10 +52,28 @@ export default defineConfig({
       '/api': { target: UPSTREAM, changeOrigin: true, secure: true },
       '/health': { target: UPSTREAM, changeOrigin: true, secure: true },
     },
+    // SPA fallback: serve index.html for client-side routes so refreshing
+    // pages like /tts doesn't 404 in the Vite dev server.
+    configureServer: (server) => {
+      server.middlewares.use((req, res, next) => {
+        // Skip API proxy paths — let the proxy handle them.
+        if (req.url?.startsWith('/api') || req.url?.startsWith('/health')) {
+          return next()
+        }
+        // Skip static asset requests (files with extensions).
+        if (req.url?.includes('.')) {
+          return next()
+        }
+        // Everything else is a client-side route: serve index.html.
+        res.statusCode = 200
+        res.setHeader('Content-Type', 'text/html')
+        res.end(fs.readFileSync(
+          path.resolve(import.meta.dirname, './index.html')
+        ))
+      })
+    },
   },
   test: {
-    // 'node' on purpose: the render tests use `react-dom/server`, so no DOM
-    // implementation is needed and the suite stays fast and dependency-free.
     environment: 'node',
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
   },
