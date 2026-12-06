@@ -10,10 +10,9 @@ import {
 import {
   fetchBot, fetchBotStats, startBot, stopBot, restartBot,
 } from '../api'
-import { useTelegramStore } from '../store'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Play, StopCircle, RefreshCw, User, MessageCircle } from 'lucide-react'
+import { Play, StopCircle, RefreshCw } from 'lucide-react'
 
 export function BotDetail() {
   const { botId } = useParams<{ botId: string }>()
@@ -35,24 +34,18 @@ export function BotDetail() {
   const startMutation = useMutation({
     mutationFn: () => startBot(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['telegram', 'bots'] })
-      queryClient.invalidateQueries({ queryKey: ['telegram', 'bot', id] })
     },
   })
 
   const stopMutation = useMutation({
     mutationFn: () => stopBot(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['telegram', 'bots'] })
-      queryClient.invalidateQueries({ queryKey: ['telegram', 'bot', id] })
     },
   })
 
   const restartMutation = useMutation({
     mutationFn: () => restartBot(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['telegram', 'bots'] })
-      queryClient.invalidateQueries({ queryKey: ['telegram', 'bot', id] })
     },
   })
 

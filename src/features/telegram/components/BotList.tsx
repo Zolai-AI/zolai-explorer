@@ -5,28 +5,28 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+  Table, TableBody, TableCell, TableHeader, TableRow,
 } from '@/components/ui/table'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import {
   fetchBots, createBot, startBot, stopBot, restartBot, deleteBot,
-  type BotListItem, type CreateBotInput,
+
 } from '../api'
 import { useTelegramStore } from '../store'
 import { CreateBotSchema } from '../schemas'
-import { Plus, Bot, RefreshCw, Play, StopCircle, Refresh } from 'lucide-react'
-import { toast } from '@/components/ui/sonner'
+import { Plus, RefreshCw, Play, StopCircle } from 'lucide-react'
+import { toast } from 'sonner'
 
 export function BotList() {
   const [isCreating, setIsCreating] = useState(false)
   const [newBotName, setNewBotName] = useState('')
   const [newBotToken, setNewBotToken] = useState('')
   const queryClient = useQueryClient()
-  const { bots, setBots, triggerRefresh, refreshTrigger } = useTelegramStore()
+  const { bots, triggerRefresh } = useTelegramStore()
 
   const { data: botsData, isLoading, error } = useQuery({
-    queryKey: ['telegram', 'bots', refreshTrigger],
+    queryKey: ['telegram', 'bots'],
     queryFn: fetchBots,
     refetchInterval: 10_000,
   })
@@ -94,7 +94,7 @@ export function BotList() {
   })
 
   const createMutation = useMutation({
-    mutationFn: (payload: CreateBotInput) => createBot(payload),
+    mutationFn: (payload: { name: string; token: string }) => createBot(payload),
     onSuccess: () => {
       setIsCreating(false)
       setNewBotName('')
@@ -115,7 +115,7 @@ export function BotList() {
       paused: 'bg-blue-100 text-blue-800',
       error: 'bg-red-100 text-red-800',
     }
-    return <Badge variant={variants[status] || 'secondary'}>{status}</Badge>
+    return <Badge variant={(variants[status] || 'secondary') as any}>{status}</Badge>
   }
 
   return (
@@ -203,11 +203,11 @@ export function BotList() {
           <TableHeader>
             <TableRow>
               <TableHeaderCell>Name</TableHeaderCell>
-              <TableHeaderCell className="text-center">Status</TableHeaderCell>
-              <TableHeaderCell className="text-right">Users</TableHeaderCell>
-              <TableHeaderCell className="text-right">Messages</TableHeaderCell>
-              <TableHeaderCell className="text-right">Uptime</TableHeaderCell>
-              <TableHeaderCell className="text-right">Actions</TableHeaderCell>
+              <th className="text-center">Status</th>
+              <th className="text-right">Users</th>
+              <th className="text-right">Messages</th>
+              <th className="text-right">Uptime</th>
+              <th className="text-right">Actions</th>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -260,7 +260,7 @@ export function BotList() {
                       disabled={restartMutation.isPending}
                       variant="outline"
                     >
-                      <Refresh className="mr-2 h-3 w-3" />
+                      <RefreshCw className="mr-2 h-3 w-3" />
                     </Button>
                     <Button
                       size="sm"

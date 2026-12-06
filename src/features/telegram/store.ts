@@ -1,55 +1,54 @@
 /**
- * Zustand store for Telegram bot state.
+ * Telegram bot state store.
  *
  * Keeps the bots list, selected bot, and refetch triggers in one place so
  * the BotList and BotDetail panels stay consistent without prop drilling.
  */
 
-import { create } from 'zustand'
-import { persist, createJSONStorage } from 'zustand/middleware'
-import type { Bot, BotListItem } from './api'
-
-interface TelegramStore {
-  bots: BotListItem[]
-  selectedBot: Bot | null
+export interface TelegramStore {
+  bots: any[]
+  selectedBot: any | null
   isLoading: boolean
   error: string | null
-  setBots: (bots: BotListItem[]) => void
-  setSelectedBot: (bot: Bot | null) => void
-  setLoading: (loading: boolean) => void
-  setError: (error: string | null) => void
-  updateBotStatus: (botId: number, status: string) => void
   refreshTrigger: number
-  triggerRefresh: () => void
 }
 
-export const useTelegramStore = create<TelegramStore>()(
-  persist(
-    (set, get) => ({
-      bots: [],
-      selectedBot: null,
-      isLoading: false,
-      error: null,
-      refreshTrigger: 0,
+let state: TelegramStore = {
+  bots: [],
+  selectedBot: null,
+  isLoading: false,
+  error: null,
+  refreshTrigger: 0,
+}
 
-      setBots: (bots) => set({ bots }),
-      setSelectedBot: (bot) => set({ selectedBot: bot }),
-      setLoading: (loading) => set({ isLoading: loading }),
-      setError: (error) => set({ error }),
+const listeners: Set<() => void> = new Set()
 
-      updateBotStatus: (botId, status) =>
-        set((state) => ({
-          bots: state.bots.map((b) =>
-            b.id === botId ? { ...b, status } : b
-          ),
-        })),
+function setState(partial: Partial<TelegramStore>) {
+  state = { ...state, ...partial }
+  listeners.forEach((fn) => fn())
+}
 
-      triggerRefresh: () => set((state) => ({ refreshTrigger: state.refreshTrigger + 1 })),
-    }),
-    {
-      name: 'zolai-telegram-store',
-      storage: createJSONStorage(() => sessionStorage),
-      partialize: (state) => ({}), // Don't persist runtime state
-    }
-  )
-)
+export function useTelegramStore() {
+  return {
+    bots: state.bots,
+    selectedBot: state.selectedBot,
+    isLoading: state.isLoading,
+    error: state.error,
+    refreshTrigger: state.refreshTrigger,
+    setBots: (bots: any[]) => setState({ bots }),
+    setSelectedBot: (bot: any | null) => setState({ selectedBot: bot }),
+    setLoading: (loading: boolean) => setState({ isLoading: loading }),
+    setError: (error: string | null) => setState({ error }),
+    updateBotStatus: (botId: number, status: string) =>
+      setState({
+        bots: state.bots.map((b: any) =>
+          b.id === botId ? { ...b, status } : b
+        ),
+      }),
+    triggerRefresh: () => setState({ refreshTrigger: state.refreshTrigger + 1 }),
+    subscribe: (fn: () => void) => {
+      listeners.add(fn)
+      return () => listeners.delete(fn)
+    },
+  }
+}

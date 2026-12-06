@@ -114,7 +114,11 @@ export function submitApiKey(values: { apiKey?: unknown } | unknown): SubmitResu
 
 /** Word-lookup submit: trims, lower-cases and builds the route path. */
 export function submitWordLookup(values: unknown): SubmitResult<{ word: string; path: string }> {
-  const result = validateWith(wordFieldSchema, values)
+  const raw =
+    values && typeof values === 'object' && 'word' in values
+      ? (values as { word: unknown }).word
+      : values
+  const result = validateWith(wordFieldSchema, raw)
   if (!result.ok) return result
   const word = result.value.toLowerCase().replace(/\s+/g, ' ').trim()
   if (word === '') {

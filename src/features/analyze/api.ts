@@ -6,17 +6,21 @@
  */
 
 import { useMutation } from '@tanstack/react-query'
-import { apiPost } from '../../lib/api'
+import { apiGet, apiPost } from '../../lib/api'
 import { endpointPath } from '../../lib/endpoints'
 import {
   ParagraphAnalysisSchema,
+  PosAnalysisSchema,
   SearchSchema,
   SentenceAnalysisSchema,
+  SyllableAnalysisSchema,
   parseOrThrow,
   type ParagraphAnalysis,
+  type PosAnalysis,
   type SearchResults,
   type SentenceAnalysis,
-} from '../../lib/schemas'
+  type SyllableAnalysis,
+} from '../../lib/schemas' 
 
 export function useAnalyzeSentence() {
   return useMutation({
@@ -36,6 +40,28 @@ export function useAnalyzeParagraph() {
         ParagraphAnalysisSchema,
         await apiPost<unknown>(endpointPath('analyze.paragraph'), { text }),
         'paragraph analysis',
+      ),
+  })
+}
+
+export function usePosTag() {
+  return useMutation({
+    mutationFn: async (text: string): Promise<PosAnalysis> =>
+      parseOrThrow(
+        PosAnalysisSchema,
+        await apiPost<unknown>(endpointPath('linguistics.pos'), { text }),
+        'POS analysis',
+      ),
+  })
+}
+
+export function useSyllabify() {
+  return useMutation({
+    mutationFn: async (word: string): Promise<SyllableAnalysis> =>
+      parseOrThrow(
+        SyllableAnalysisSchema,
+        await apiGet<unknown>(endpointPath('linguistics.syllable', { word })),
+        'syllable analysis',
       ),
   })
 }

@@ -419,7 +419,7 @@ export function Dashboard() {
               <Button
                 variant="outline"
                 asChild
-                className="h-auto max-lg:min-h-11 w-full min-w-0 shrink items-start justify-start gap-2 whitespace-normal px-3 py-2 text-left"
+                className="h-full max-lg:min-h-11 w-full min-w-0 shrink items-start justify-start gap-2 whitespace-normal px-3 py-2 text-left"
               >
                 <a href={link.href} target="_blank" rel="noreferrer noopener">
                   <ExternalLink className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden />

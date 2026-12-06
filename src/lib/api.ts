@@ -333,3 +333,8 @@ export const apiPatch = <T>(
   body: unknown,
   options: Omit<ApiRequestOptions, 'method'> = {},
 ) => apiFetch<T>(path, { ...options, method: 'PATCH', body })
+
+export const apiDelete = <T>(
+  path: string,
+  options: Omit<ApiRequestOptions, 'method' | 'body'> = {},
+) => apiFetch<T>(path, { ...options, method: 'DELETE' })

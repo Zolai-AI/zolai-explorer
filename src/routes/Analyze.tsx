@@ -1,226 +1,221 @@
 import { useState, type FormEvent } from 'react'
-import { Info, ScanText, Sparkles, Tags } from 'lucide-react'
+import { Info, ScanText, Split, Tags } from 'lucide-react'
 import { toast } from 'sonner'
-import { useAnalyzeParagraph, useAnalyzeSentence } from '../features/analyze/api'
-import { Card } from '../components/Card'
+import {
+  useAnalyzeParagraph,
+  useAnalyzeSentence,
+  usePosTag,
+  useSyllabify,
+} from '../features/analyze/api'
+import { Card } from '../components/ui/card'
+import { Button } from '../components/ui/button'
+import { Textarea } from '../components/ui/textarea'
+import { Alert, AlertDescription, AlertTitle } from '../components/ui/alert'
+import { Badge } from '../components/ui/badge'
 import { Empty } from '../components/Empty'
-import { ErrorState, failureDetail } from '../components/ErrorState'
-import { RawJson } from '../components/RawJson'
+import { ErrorState } from '../components/ErrorState'
 import { Metric } from '../components/StatTile'
 import { StatGrid } from '../components/StatGrid'
-import { PageHeader } from '../components/PageHeader'
-import { Skeleton } from '../components/Skeleton'
-import { Alert, AlertDescription, AlertTitle } from '../components/ui/alert'
-import { Button } from '../components/ui/button'
-import { Label } from '../components/ui/label'
-import { Textarea } from '../components/ui/textarea'
-import type { ParagraphAnalysis, SentenceAnalysis } from '../lib/schemas'
-import { formatScore, isNonEmptyArray } from '../lib/format'
+import { RawJson } from '../components/RawJson'
+import { Skeleton } from '../components/ui/skeleton'
 
-const SAMPLES = [
-  'Pasian in leitung a piangsak hi.',
-  'Pasian in amaute thupha a pia hi.',
-  'Gam ka mu hi.',
-  'Ka pai kei ding.',
-  'Bang hang pai na hiam?',
-]
+const TABS = ['sentence', 'paragraph', 'pos', 'syllable'] as const
+type Tab = (typeof TABS)[number]
+
+const TAB_LABEL: Record<Tab, string> = {
+  sentence: 'Sentence',
+  paragraph: 'Paragraph',
+  pos: 'POS tag',
+  syllable: 'Syllabify',
+}
 
 export function Analyze() {
-  const [text, setText] = useState(SAMPLES[0])
+  const [tab, setTab] = useState<Tab>('sentence')
+  const [text, setText] = useState('')
+  const [word, setWord] = useState('')
   const sentence = useAnalyzeSentence()
   const paragraph = useAnalyzeParagraph()
+  const pos = usePosTag()
+  const syllabify = useSyllabify()
 
-  /** Mutations surface failures twice: inline via ErrorState, and as a toast. */
-  const reportFailure = (which: string) => (error: unknown) => {
-    toast.error(`${which} failed`, { description: failureDetail(error) })
-  }
-
-  const runSentence = () => {
-    const clean = text.trim()
-    if (clean) sentence.mutate(clean, { onError: reportFailure('Sentence analysis') })
-  }
-  const runParagraph = () => {
-    const clean = text.trim()
-    if (clean) paragraph.mutate(clean, { onError: reportFailure('Paragraph analysis') })
-  }
-
-  const onSubmit = (event: FormEvent) => {
+  const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    runSentence()
+    if (tab === 'syllable') {
+      const w = word.trim()
+      if (!w) {
+        toast.error('Enter a word to syllabify.')
+        return
+      }
+      syllabify.mutate(w)
+      return
+    }
+    const value = text.trim()
+    if (!value) {
+      toast.error('Enter some Zolai text to analyze.')
+      return
+    }
+    if (tab === 'sentence') sentence.mutate(value)
+    else if (tab === 'paragraph') paragraph.mutate(value)
+    else pos.mutate(value)
   }
+
+  const active =
+    tab === 'sentence'
+      ? sentence
+      : tab === 'paragraph'
+        ? paragraph
+        : tab === 'pos'
+          ? pos
+          : syllabify
 
   return (
-    <div className="flex flex-col gap-5">
-      <PageHeader
-        title="Analyze text"
-        icon={<ScanText className="size-5" aria-hidden />}
-        description={
-          <>
-            Sentence tokenisation and paragraph segmentation against the live Zolai tokenizer. The API
-            is the authority on what exists; panels that are not yet populated say so.
-          </>
-        }
-      />
+    <div className="flex flex-col gap-4">
+      <header>
+        <h2 className="page-title">Analyze</h2>
+        <p className="page-subtitle">
+          Linguistic analysis: sentence/paragraph segmentation, POS tagging, and syllabification.
+        </p>
+      </header>
 
-      <Card title="Input" subtitle="POST /analyze/sentence · POST /analyze/paragraph">
-        <form onSubmit={onSubmit} className="flex flex-col gap-3">
-          <Label htmlFor="analyze-text">Zolai text</Label>
-          <Textarea
-            id="analyze-text"
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            rows={4}
-            spellCheck={false}
-            placeholder="Pasian in leitung a piangsak hi."
-            className="font-mono"
-          />
+      <section className="flex flex-wrap items-center gap-2">
+        {TABS.map((t) => (
+          <button
+            key={t}
+            type="button"
+            onClick={() => setTab(t)}
+            className={[
+              'rounded-lg border px-3 py-1.5 text-[11px] font-semibold transition-colors',
+              tab === t
+                ? 'border-primary/40 bg-primary/10 text-primary'
+                : 'border-border text-text-muted hover:text-text',
+            ].join(' ')}
+            aria-pressed={tab === t}
+          >
+            {TAB_LABEL[t]}
+          </button>
+        ))}
+      </section>
 
-          <div className="flex flex-wrap gap-1.5">
-            {SAMPLES.map((sample) => (
-              <Button
-                key={sample}
-                type="button"
-                variant="outline"
-                size="xs"
-                onClick={() => setText(sample)}
-                className="max-lg:h-10 font-mono font-normal"
-              >
-                {sample}
-              </Button>
-            ))}
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="submit"
-              disabled={!text.trim() || sentence.isPending}
-              className="max-lg:h-10"
-            >
-              {sentence.isPending ? 'Analyzing…' : 'Analyze sentence'}
+      <Card title={TAB_LABEL[tab]}>
+        <form onSubmit={submit} className="flex flex-col gap-3">
+          {tab === 'syllable' ? (
+            <input
+              type="text"
+              value={word}
+              onChange={(e) => setWord(e.target.value)}
+              placeholder="Enter a Zolai word, e.g. Pasian"
+              className="w-full rounded-xl border border-border bg-surface-alt px-3 py-2 font-mono text-[13px] text-text placeholder:text-text-muted/40 focus:outline-none focus:ring-1 focus:ring-primary/30"
+              aria-label="Word to syllabify"
+            />
+          ) : (
+            <Textarea
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+              placeholder={
+                tab === 'sentence'
+                  ? 'Paste a Zolai sentence…'
+                  : tab === 'paragraph'
+                    ? 'Paste a Zolai paragraph…'
+                    : 'Paste a Zolai sentence for POS tagging…'
+              }
+              className="min-h-[96px]"
+              aria-label="Text to analyze"
+            />
+          )}
+          <div className="flex items-center gap-2">
+            <Button type="submit" disabled={active.isPending}>
+              {tab === 'pos' ? <Tags size={14} aria-hidden /> : tab === 'syllable' ? <Split size={14} aria-hidden /> : <ScanText size={14} aria-hidden />}
+              {tab === 'syllable' ? 'Syllabify' : 'Analyze'}
             </Button>
             <Button
               type="button"
-              variant="outline"
-              onClick={runParagraph}
-              disabled={!text.trim() || paragraph.isPending}
-              className="max-lg:h-10"
+              variant="ghost"
+              onClick={() => {
+                if (tab === 'syllable') setWord('')
+                else setText('')
+              }}
             >
-              {paragraph.isPending ? 'Segmenting…' : 'Analyze paragraph'}
+              Clear
             </Button>
-            {(sentence.isSuccess || paragraph.isSuccess) && (
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => {
-                  sentence.reset()
-                  paragraph.reset()
-                }}
-                className="max-lg:h-10 text-muted-foreground"
-              >
-                Clear results
-              </Button>
-            )}
           </div>
         </form>
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card
-          title="Sentence analysis"
-          subtitle="POST /analyze/sentence"
-          actions={<Tags className="text-muted-foreground/70" aria-hidden />}
-        >
-          {sentence.isPending ? (
-            <SkeletonLines />
-          ) : sentence.isError ? (
-            <ErrorState error={sentence.error} compact />
-          ) : !sentence.data ? (
-            <Empty
-              title="No result yet"
-              hint="Run a sentence analysis to see the tokeniser output for the text above."
-            />
-          ) : (
-            <SentenceResult data={sentence.data} />
-          )}
+      {active.isPending ? (
+        <Card title="Result">
+          <AnalysisSkeleton />
         </Card>
+      ) : active.isError ? (
+        <Card title="Result">
+          <ErrorState error={active.error} compact />
+        </Card>
+      ) : null}
 
-        <Card
-          title="Paragraph analysis"
-          subtitle="POST /analyze/paragraph"
-          actions={<Sparkles className="text-muted-foreground/70" aria-hidden />}
-        >
-          {paragraph.isPending ? (
-            <SkeletonLines />
-          ) : paragraph.isError ? (
-            <ErrorState error={paragraph.error} compact />
-          ) : !paragraph.data ? (
-            <Empty
-              title="No result yet"
-              hint="Run a paragraph analysis to see sentence segmentation."
-            />
-          ) : (
-            <ParagraphResult data={paragraph.data} />
-          )}
+      {tab === 'sentence' && sentence.data ? (
+        <SentenceResult data={sentence.data} />
+      ) : tab === 'paragraph' && paragraph.data ? (
+        <ParagraphResult data={paragraph.data} />
+      ) : tab === 'pos' && pos.data ? (
+        <PosResult data={pos.data} />
+      ) : tab === 'syllable' && syllabify.data ? (
+        <SyllableResult data={syllabify.data} />
+      ) : !active.isPending && !active.isError ? (
+        <Card title="Result">
+          <Empty
+            icon={tab === 'pos' ? <Tags size={24} aria-hidden /> : tab === 'syllable' ? <Split size={24} aria-hidden /> : <ScanText size={24} aria-hidden />}
+            title={`No ${TAB_LABEL[tab].toLowerCase()} result yet`}
+            hint={
+              tab === 'syllable'
+                ? 'Enter a word above and run syllabification.'
+                : 'Enter text above and run analysis.'
+            }
+          />
         </Card>
-      </div>
+      ) : null}
     </div>
   )
 }
 
-function SentenceResult({ data }: { data: SentenceAnalysis }) {
-  const hasPos = isNonEmptyArray(data.pos)
-  const hasGrammar = isNonEmptyArray(data.grammar)
-  const hasEntities = isNonEmptyArray(data.entities)
+function SentenceResult({ data }: { data: import('../lib/schemas').SentenceAnalysis }) {
+  const hasPos = data.pos.length > 0
+  const hasEntities = data.entities.length > 0
+  const grammarKeys = Object.keys(data.grammar ?? {})
 
   return (
     <div className="flex flex-col gap-4">
       <StatGrid columns={4}>
         <Metric label="Tokens" value={data.tokens.length} />
-        <Metric label="POS tags" value={hasPos ? data.pos.length : '—'} hint={hasPos ? undefined : 'not populated'} />
-        <Metric
-          label="Grammar"
-          value={hasGrammar ? data.grammar.length : '—'}
-          hint={hasGrammar ? undefined : 'not populated'}
-        />
-        <Metric
-          label="Entities"
-          value={hasEntities ? data.entities.length : '—'}
-          hint={hasEntities ? undefined : 'not populated'}
-        />
+        <Metric label="POS tags" value={hasPos ? data.pos.length : '—'} />
+        <Metric label="Entities" value={hasEntities ? data.entities.length : '—'} />
+        <Metric label="Grammar keys" value={grammarKeys.length > 0 ? grammarKeys.length : '—'} />
       </StatGrid>
 
-      <section>
-        <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Tokens</h3>
+      <Card title="Tokens">
         {data.tokens.length === 0 ? (
-          <Empty compact title="No tokens" hint="The tokeniser returned an empty list for this input." />
+          <Empty icon={<Info size={20} aria-hidden />} title="0 tokens" hint="The tokeniser returned an empty list for this input." />
         ) : (
           <ol className="mt-2 flex flex-wrap gap-1.5">
             {data.tokens.map((token, index) => (
               <li
                 key={`${token}-${index}`}
-                className="flex items-baseline gap-1 rounded-md border bg-muted/50 px-2 py-1"
+                className="rounded-md border border-border bg-surface-alt px-2 py-1 font-mono text-[12px] text-text"
               >
-                <span className="font-mono text-sm text-primary">{token}</span>
-                {/* Token ordinal in the sentence (1st, 2nd, …) — an ordinal,
-                    not a row identifier, so it does not follow the table's
-                    0-based `rowIndexLabel` convention. */}
-                <span className="text-xs text-muted-foreground tabular-nums">{index + 1}</span>
+                <span className="mr-1.5 text-[10px] text-text-muted/60">{index + 1}</span>
+                {token}
               </li>
             ))}
           </ol>
         )}
-      </section>
+      </Card>
 
-      {/* Verified gap: the live API returns pos/grammar/entities as [] today. */}
-      {!hasPos && !hasGrammar && !hasEntities && (
+      {!hasPos && !hasEntities && (
         <Alert>
           <Info aria-hidden />
           <AlertTitle>Tagging not populated upstream</AlertTitle>
           <AlertDescription>
             The live deployment returns <span className="font-mono">pos</span>,{' '}
             <span className="font-mono">grammar</span> and <span className="font-mono">entities</span>{' '}
-            as empty arrays. Tagging is planned behind the discovery pipeline — this panel will fill
-            in automatically once it lands.
+            as empty arrays. Tagging is planned behind the same endpoint.
           </AlertDescription>
         </Alert>
       )}
@@ -230,72 +225,106 @@ function SentenceResult({ data }: { data: SentenceAnalysis }) {
   )
 }
 
-function ParagraphResult({ data }: { data: ParagraphAnalysis }) {
-  const analysis = data.analysis
-  const tokensPerSentence = Array.isArray(analysis.tokens_per_sentence)
-    ? (analysis.tokens_per_sentence as unknown[]).map((n) => (typeof n === 'number' ? n : 0))
-    : []
-  // Mean tokens per sentence. The raw division can be a repeating decimal
-  // (3.333…); Metric would truncate that to a misleading whole number, so the
-  // mean is rounded to one place for display. `null` means the server reported
-  // no per-sentence counts at all — that renders `—`, never `0`.
-  const meanTokens =
-    tokensPerSentence.length === 0
-      ? null
-      : tokensPerSentence.reduce((a, b) => a + b, 0) / tokensPerSentence.length
-
+function ParagraphResult({ data }: { data: import('../lib/schemas').ParagraphAnalysis }) {
   return (
     <div className="flex flex-col gap-4">
       <StatGrid columns={4}>
         <Metric label="Sentences" value={data.sentences.length} />
         <Metric
           label="Tokens/sentence"
-          value={meanTokens === null ? '—' : formatScore(meanTokens, 1)}
-          hint={meanTokens === null ? 'not reported' : 'mean'}
+          value={
+            data.sentences.length === 0
+              ? '—'
+              : '—'
+          }
         />
-        <Metric label="Status" value={String(analysis.status ?? '—')} />
       </StatGrid>
-
-      <section>
-        <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Sentences</h3>
+      <Card title="Sentences">
         {data.sentences.length === 0 ? (
-          <Empty compact title="No sentences" hint="Segmentation returned an empty list." />
+          <Empty icon={<Info size={20} aria-hidden />} title="No sentences" hint="The segmenter returned no sentences." />
         ) : (
-          <ol className="mt-2 flex flex-col gap-1.5">
-            {data.sentences.map((sentence, index) => (
-              <li
-                key={index}
-                className="flex gap-2 rounded-lg border bg-muted/40 px-3 py-2"
-              >
-                <span className="text-xs text-muted-foreground tabular-nums">{index + 1}</span>
-                <span className="min-w-0 flex-1 text-xs leading-relaxed">{sentence}</span>
-                {tokensPerSentence[index] !== undefined && (
-                  <span className="shrink-0 font-mono text-xs text-muted-foreground">
-                    {tokensPerSentence[index]} tok
-                  </span>
-                )}
+          <ol className="flex flex-col gap-2">
+            {data.sentences.map((s, i) => (
+              <li key={`${i}-${s.slice(0, 24)}`} className="rounded-md border border-border bg-surface-alt px-3 py-2 text-[13px] text-text">
+                <span className="mr-2 text-[10px] text-text-muted/60">{i + 1}</span>{s}
               </li>
             ))}
           </ol>
         )}
-      </section>
-
-      {typeof analysis.note === 'string' && analysis.note && (
-        <Alert>
-          <Info aria-hidden />
-          <AlertTitle>Server note</AlertTitle>
-          <AlertDescription>
-            <span className="font-mono">{analysis.note}</span>
-          </AlertDescription>
-        </Alert>
-      )}
-
+      </Card>
       <RawJson data={data} label="raw /analyze/paragraph" />
     </div>
   )
 }
 
-function SkeletonLines() {
+function PosResult({ data }: { data: import('../lib/schemas').PosAnalysis }) {
+  return (
+    <div className="flex flex-col gap-4">
+      <StatGrid columns={3}>
+        <Metric label="Tokens" value={data.tokens.length} />
+        <Metric label="Unique POS" value={new Set(data.tokens.map((t) => t.pos)).size} />
+        <Metric label="Text length" value={data.text.length} />
+      </StatGrid>
+      <Card title="POS tokens">
+        {data.tokens.length === 0 ? (
+          <Empty icon={<Tags size={20} aria-hidden />} title="No tokens" hint="The POS tagger returned no tokens." />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-[12px]">
+              <thead className="text-[10px] uppercase tracking-wide text-text-muted/70">
+                <tr>
+                  <th className="px-2 py-1.5">#</th>
+                  <th className="px-2 py-1.5">Word</th>
+                  <th className="px-2 py-1.5">POS</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.tokens.map((t, i) => (
+                  <tr key={`${t.word}-${i}`} className="border-t border-border/60">
+                    <td className="px-2 py-1.5 text-text-muted/60">{i + 1}</td>
+                    <td className="px-2 py-1.5 font-mono text-text">{t.word}</td>
+                    <td className="px-2 py-1.5">
+                      <Badge variant="secondary" className="font-mono">{t.pos}</Badge>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+      <RawJson data={data} label="raw /linguistics/pos" />
+    </div>
+  )
+}
+
+function SyllableResult({ data }: { data: import('../lib/schemas').SyllableAnalysis }) {
+  return (
+    <div className="flex flex-col gap-4">
+      <StatGrid columns={3}>
+        <Metric label="Word" value={data.word || '—'} />
+        <Metric label="Syllables" value={data.count} />
+        <Metric label="Parts" value={data.syllables.length} />
+      </StatGrid>
+      <Card title="Syllabification">
+        {data.syllables.length === 0 ? (
+          <Empty icon={<Split size={20} aria-hidden />} title="No syllables" hint="The syllabifier returned no parts." />
+        ) : (
+          <div className="flex flex-wrap items-center gap-2">
+            {data.syllables.map((s, i) => (
+              <span key={`${s}-${i}`} className="rounded-md border border-border bg-surface-alt px-3 py-1.5 font-mono text-[14px] text-text">
+                {s}
+              </span>
+            ))}
+          </div>
+        )}
+      </Card>
+      <RawJson data={data} label="raw /linguistics/syllable" />
+    </div>
+  )
+}
+
+function AnalysisSkeleton() {
   return (
     <div className="space-y-2.5" aria-busy="true">
       {[92, 78, 84, 60].map((width) => (

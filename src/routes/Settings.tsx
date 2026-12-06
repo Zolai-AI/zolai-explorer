@@ -217,7 +217,7 @@ function ProviderRow({ provider }: { provider: Provider }) {
             <>
               <span className="text-[10px] uppercase tracking-wider">{provider.adapter}</span>
               {' '}
-              <span className="text-[10px]">{provider.type}</span>
+              <span className="text-[10px]">{provider.tier}</span>
             </>
           )}
         </Badge>

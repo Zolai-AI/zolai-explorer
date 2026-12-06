@@ -4,7 +4,6 @@
 
 import { BotList } from '@/features/telegram/components/BotList'
 import { BotDetail } from '@/features/telegram/components/BotDetail'
-import { Routes } from '@/lib/routes'
 import { useLocation } from 'react-router-dom'
 
 export function Telegram() {

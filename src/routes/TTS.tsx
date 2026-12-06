@@ -3,16 +3,16 @@
  */
 
 import { useEffect, useRef, useState } from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Play, Pause, Download, Mic, Loader2, Settings, Speaker, Volume2 } from 'lucide-react'
-import { api } from '../lib/api'
+import { useQuery, useMutation } from '@tanstack/react-query'
+import { Play, Pause, Download, Mic, Loader2, Settings, Speaker } from 'lucide-react'
+import { apiGet, apiPost } from '../lib/api'
 import { Button } from '../components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select'
 import { Textarea } from '../components/ui/textarea'
 import { Label } from '../components/ui/label'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs'
-import { useToast } from '../hooks/use-toast'
+import { toast } from 'sonner'
 
 // ===== Types =====
 
@@ -67,21 +67,18 @@ interface AudioPlayerState {
 // ===== API Functions =====
 
 async function fetchVoices(): Promise<VoicesResponse> {
-  const res = await api('/api/v1/tts/voices')
-  return res.json()
+  const res = await apiGet<VoicesResponse>('/api/v1/tts/voices')
+  return res
 }
 
 async function fetchStatus(): Promise<TTSStatus> {
-  const res = await api('/api/v1/tts/health')
-  return res.json()
+  const res = await apiGet<TTSStatus>('/api/v1/tts/health')
+  return res
 }
 
 async function synthesize(request: SynthesisRequest): Promise<SynthesisResponse> {
-  const res = await api('/api/v1/tts/synthesize', {
-    method: 'POST',
-    body: JSON.stringify(request),
-  })
-  return res.json()
+  const res = await apiPost<SynthesisResponse>('/api/v1/tts/synthesize', request)
+  return res
 }
 
 // ===== Components =====
@@ -192,7 +189,7 @@ function AudioPlayer({ src, onEnded }: { src: string | null; onEnded?: () => voi
 }
 
 function SynthesisTab({ voices, defaultVoice }: { voices: Voice[]; defaultVoice: string }) {
-  const { toast } = useToast()
+  
   const [text, setText] = useState('')
   const [voice, setVoice] = useState(defaultVoice)
   const [language, setLanguage] = useState('ted')
@@ -207,19 +204,19 @@ function SynthesisTab({ voices, defaultVoice }: { voices: Voice[]; defaultVoice:
       if (data.success && data.audio_url) {
         setAudioSrc(data.audio_url)
         setDuration(data.duration_seconds ?? null)
-        toast({ title: 'Synthesis complete', description: `Generated ${data.duration_seconds?.toFixed(1)}s of audio` })
+        toast('Synthesis complete', { description: `Generated ${data.duration_seconds?.toFixed(1)}s of audio` })
       } else {
-        toast({ title: 'Synthesis failed', description: data.error ?? 'Unknown error', variant: 'destructive' })
+        toast.error('Synthesis failed', { description: data.error ?? 'Unknown error' })
       }
     },
     onError: (error: Error) => {
-      toast({ title: 'Synthesis failed', description: error.message, variant: 'destructive' })
+      toast.error('Synthesis failed', { description: error.message })
     },
   })
 
   const handleSynthesize = () => {
     if (!text.trim()) {
-      toast({ title: 'Enter text', description: 'Please enter text to synthesize', variant: 'destructive' })
+      toast.error('Enter text', { description: 'Please enter text to synthesize' })
       return
     }
     synthesizeMutation.mutate({ text, voice, language, speed, format })
