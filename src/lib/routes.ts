@@ -53,6 +53,7 @@ export type RouteIconName =
   | 'file-text'
   | 'shield-check'
   | 'sparkles'
+  | 'ipa'
 
 export type RouteSpec = {
   /** Stable id. The command palette exposes these as `nav-{id}`. */
@@ -254,6 +255,16 @@ export const ROUTES = [
     minRole: 'anonymous',
     icon: 'mic',
     keywords: 'tts text-to-speech synthesis voice audio generate',
+    nav: true,
+  },
+  {
+    id: 'ipa',
+    path: '/ipa',
+    label: 'IPA Bridge',
+    description: 'IPA ↔ Zolai orthography conversion',
+    minRole: 'anonymous',
+    icon: 'ipa',
+    keywords: 'ipa phonetic transcription zolai convert round-trip',
     nav: true,
   },
   {
