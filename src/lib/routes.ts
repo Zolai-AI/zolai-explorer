@@ -53,6 +53,7 @@ export type RouteIconName =
   | 'file-text'
   | 'shield-check'
   | 'sparkles'
+  | 'volume-2'
 
 export type RouteSpec = {
   /** Stable id. The command palette exposes these as `nav-{id}`. */

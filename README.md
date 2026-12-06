@@ -196,6 +196,9 @@ used, or if this table drifts.
 | GET | `/api/v1/records` | `dataset:read` (`dataset:edit` for `table=contributions`) | query, 1–500 (default 50) |
 | GET | `/api/v1/audit` | `audit:read` | query, 1–500 (default 50) |
 | PATCH | `/api/v1/review/records/{table}/{row_id}` | `dataset:edit` | — |
+| GET | `/api/v1/tts/voices` | member role | — |
+| GET | `/api/v1/tts/voices/{voice_key}` | member role | — |
+| GET | `/api/v1/tts/generations` | member role | query, 1–500 (default 50) |
 
 There is **no** `page_size` anywhere in the API — `limit` is the only name, and it travels in the
 query string on GET routes and in the JSON body on the POST search/RAG routes. `/health`, `/docs`,
