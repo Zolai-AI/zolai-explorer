@@ -6,16 +6,13 @@
  */
 
 import { useState } from 'react'
-import { BookOpen, Mic, Speaker, Swap, Zap } from 'lucide-react'
+import { BookOpen, Mic, Speaker, RefreshCw, Zap } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   useIPAToZolai,
   useZolaiToIPA,
   useIPARoundTrip,
   useIPAHealth,
-  useConsonantMap,
-  useVowelMap,
-  useToneMap,
   type IPAToZolaiRequest,
   type ZolaiToIPARequest,
   type RoundTripRequest,
@@ -28,12 +25,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Badge } from '../components/ui/badge'
 import { Alert, AlertDescription, AlertTitle } from '../components/ui/alert'
 import { PageHeader } from '../components/PageHeader'
-import { Empty } from '../components/Empty'
-import { ErrorState } from '../components/ErrorState'
 import { StatGrid } from '../components/StatGrid'
 import { Metric } from '../components/StatTile'
-import { Skeleton } from '../components/ui/skeleton'
-
 const DIRECTIONS = [
   { value: 'ipa-to-zolai', label: 'IPA → Zolai', icon: Mic },
   { value: 'zolai-to-ipa', label: 'Zolai → IPA', icon: Speaker },
@@ -182,7 +175,7 @@ export function IPA() {
               size="icon"
               aria-label="Swap conversion direction"
             >
-              <Swap className="h-5 w-5" />
+              <RefreshCw className="h-5 w-5" />
             </Button>
           </div>
 

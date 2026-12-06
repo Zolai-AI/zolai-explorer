@@ -143,6 +143,7 @@ export class OrchestratorService {
           finalOutput,
           error,
         };
+    }
       } catch (exc: any) {
         run.status = new RunStatus("failed");
         this.runRepository.save(run);

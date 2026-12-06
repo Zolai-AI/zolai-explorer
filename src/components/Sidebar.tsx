@@ -18,11 +18,7 @@ import {
   Search,
   Settings2,
   ShieldCheck,
-<<<<<<< HEAD
   Type,
-=======
-  Volume2,
->>>>>>> 8e872be220ecad185d863720b37953a1f103a6e1
   type LucideIcon,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -65,17 +61,13 @@ const NAV_ICONS: Record<RouteIconName, LucideIcon> = {
   'file-text': FileText,
   'shield-check': ShieldCheck,
   sparkles: Sparkles,
-<<<<<<< HEAD
   ipa: Type,
-=======
-  'volume-2': Volume2,
->>>>>>> 8e872be220ecad185d863720b37953a1f103a6e1
 }
 
 /**
- * Primary navigation, derived from the route registry in `src/lib/routes.ts` —
- * the same records the router, the palette and the role gate read. It used to be
- * a hand-typed list here, which is how the sidebar and the router drifted apart.
+ * Icon map for the registry. `Record<RouteIconName, LucideIcon>` means adding a
+ * route with a new icon is a compile error until the icon exists here — the
+ * registry can never point at a missing glyph.
  */
 export const NAV_ITEMS: NavItem[] = NAV_ROUTES.map((route) => ({
   to: route.path,
