@@ -35,7 +35,6 @@ export type EndpointArea =
   | 'tts'
   | 'admin'
   | 'roles'
-  | 'tts'
   | 'notifications'
   | 'records'
   | 'metrics'
@@ -1111,7 +1110,6 @@ export const AREA_LABELS: Record<EndpointArea, string> = {
   tts: 'TTS',
   admin: 'Admin (role-gated)',
   roles: 'Roles & requests',
-  tts: 'TTS voices',
   notifications: 'Notifications',
   records: 'Records & audit',
   metrics: 'Metrics & ops',
