@@ -126,7 +126,7 @@ export function IPA() {
       <PageHeader
         title="IPA Bridge"
         description="Convert between IPA transcription and Zolai/Tedim orthography."
-        action={
+        actions={
           <Badge variant={online ? 'default' : 'destructive'}>
             {online ? 'Online' : 'Offline'}
           </Badge>
@@ -154,7 +154,7 @@ export function IPA() {
           <div className="flex items-center justify-between gap-2">
             <Select
               value={direction}
-              onValueChange={setDirection}
+              onValueChange={(value: string) => setDirection(value as Direction)}
               disabled={!online || pending}
             >
               <SelectTrigger className="w-48">
