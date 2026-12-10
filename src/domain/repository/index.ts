@@ -1,2 +1,2 @@
-export { AgentRepository } from "./AgentRepository";
-export { AgentRunRepository } from "./AgentRunRepository";
+export type { AgentRepository } from "./AgentRepository";
+export type { AgentRunRepository } from "./AgentRunRepository";

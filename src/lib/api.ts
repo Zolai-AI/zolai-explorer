@@ -24,6 +24,12 @@ const RAW_BASE = import.meta.env.VITE_API_BASE ?? '/api/v1'
 /** Versioned API surface, e.g. `/api/v1` or `https://host/api/v1`. */
 export const API_BASE: string = String(RAW_BASE).replace(/\/+$/, '')
 
+/** Whether raw endpoint paths may be shown on screen. True in local dev; in
+ * production only when `VITE_SHOW_API_PATHS=true` is set. Keeps the Links page
+ * from leaking the versioned surface to every visitor (issue #9). */
+export const IS_DEV = import.meta.env.DEV || import.meta.env.VITE_SHOW_API_PATHS === 'true'
+
+
 const IS_ABSOLUTE = /^https?:\/\//i.test(API_BASE)
 
 /** Origin of the API host, or `''` for same-origin relative requests. */

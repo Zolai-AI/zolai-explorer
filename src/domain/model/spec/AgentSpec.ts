@@ -22,7 +22,7 @@ export class AgentSpec {
   }
 
   static satisfiesAll(agent: Agent, specs: Array<AgentSpec>): boolean {
-    return specs.every((spec) => spec(agent));
+    return specs.every((spec) => spec.__call(agent));
   }
 
   constructor(public readonly test: (agent: Agent) => boolean = () => true) {}
@@ -33,7 +33,7 @@ export class AgentSpec {
 }
 
 export class AgentStatusSpec extends AgentSpec {
-  constructor(private readonly status: AgentStatus) {
+  constructor(status: AgentStatus) {
     super((agent: Agent) => agent.status.equals(status));
   }
 }

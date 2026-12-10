@@ -9,9 +9,7 @@
 
 import { Agent } from "../model/entities/Agent";
 import { AgentRun, RunStatus } from "../model/entities/AgentRun";
-import { ToolCall } from "../model/entities/ToolCall";
-import { AgentRepository } from "../repository/AgentRepository";
-import { AgentRunRepository } from "../repository/AgentRunRepository";
+import type { AgentRunRepository } from "../repository/AgentRunRepository";
 
 export interface OrchestrationResult {
   runId: string;
@@ -42,16 +40,13 @@ const DEFAULT_CONFIG: OrchestrationConfig = {
 };
 
 export class OrchestratorService {
-  private readonly agentRepository: AgentRepository;
   private readonly runRepository: AgentRunRepository;
   private readonly config: OrchestrationConfig;
 
   constructor(
-    agentRepository: AgentRepository,
     runRepository: AgentRunRepository,
     config: OrchestrationConfig = DEFAULT_CONFIG,
   ) {
-    this.agentRepository = agentRepository;
     this.runRepository = runRepository;
     this.config = config;
   }
@@ -63,14 +58,14 @@ export class OrchestratorService {
   ): OrchestrationResult {
     // Validate agent is runnable
     if (!agent.isRunnable()) {
-      throw new Error(`Agent ${agent.agentId} is not in a runnable state`);
+      throw new Error(`Agent ${agent.agentId.value} is not in a runnable state`);
     }
 
     // Create the run
-    const runId = `run-${agent.agentId}-${Date.now()}`;
-    const run = new AgentRun(
+    const runId = `run-${agent.agentId.value}-${Date.now()}`;
+    let run = new AgentRun(
       runId,
-      agent.agentId,
+      agent.agentId.value,
       goal,
       new RunStatus("running"),
       {},
@@ -97,7 +92,7 @@ export class OrchestratorService {
     try {
       // Phase 1: Plan / Question requirements
       stages.push("plan");
-      const validatedGoal = this.questionRequirements(goal);
+      let validatedGoal = this.questionRequirements(goal);
 
       // Phase 2-5: Build loop with fix loops
       while (fixLoops <= this.config.maxFixLoops) {
@@ -112,7 +107,7 @@ export class OrchestratorService {
         if (verifyResult.passed) {
           // Review
           stages.push("review");
-          const reviewResult = this.review(buildResult, verifyResult);
+          const reviewResult = this.review(buildResult);
           finalOutput = reviewResult.output || buildResult.output || "";
           break;
         }
@@ -121,7 +116,7 @@ export class OrchestratorService {
         fixLoops += 1;
         if (fixLoops > this.config.maxFixLoops) {
           error = `Max fix loops (${this.config.maxFixLoops}) reached`;
-          run.status = new RunStatus("failed");
+          run = run.withStatus(new RunStatus("failed"));
           break;
 
           // Simplify and retry
@@ -129,14 +124,14 @@ export class OrchestratorService {
         }
 
         if (!error) {
-          run.status = new RunStatus("completed");
+          run = run.withStatus(new RunStatus("completed"));
         }
 
         this.runRepository.save(run);
 
         return {
           runId: run.runId,
-          agentId: agent.agentId,
+          agentId: agent.agentId.value,
           status: run.status.value,
           stages,
           fixLoops,
@@ -145,11 +140,11 @@ export class OrchestratorService {
         };
     }
       } catch (exc: any) {
-        run.status = new RunStatus("failed");
+        run = run.withStatus(new RunStatus("failed"));
         this.runRepository.save(run);
         return {
           runId: run.runId,
-          agentId: agent.agentId,
+          agentId: agent.agentId.value,
           status: "failed",
           stages,
           fixLoops,
@@ -160,7 +155,7 @@ export class OrchestratorService {
 
       return {
         runId: run.runId,
-        agentId: agent.agentId,
+        agentId: agent.agentId.value,
         status: run.status.value,
         stages,
         fixLoops,
@@ -178,16 +173,15 @@ export class OrchestratorService {
 
     private implement(agent: Agent, goal: string): Record<string, any> {
       return {
-        agentId: agent.agentId,
+        agentId: agent.agentId.value,
         goal,
         output: `Implemented: ${goal}`,
         status: "implemented",
       };
     }
 
-    private verify(buildResult: Record<string, any>): { passed: boolean; verified: boolean; error?: string } {
+    private verify(_buildResult: Record<string, any>): { passed: boolean; verified: boolean; error?: string } {
       return {
-        buildResult,
         passed: true,
         verified: true,
       };
@@ -195,7 +189,6 @@ export class OrchestratorService {
 
     private review(
       buildResult: Record<string, any>,
-      verifyResult: { passed: boolean; verified: boolean; error?: string },
     ): { reviewed: boolean; output: string } {
       return {
         reviewed: true,

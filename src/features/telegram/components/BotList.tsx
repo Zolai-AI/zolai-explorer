@@ -45,7 +45,7 @@ export function BotList() {
   if (error) {
     return (
       <div className="p-4 text-center text-destructive">
-        <p>Failed to load bots: {error}</p>
+        <p>Failed to load bots: {String(error)}</p>
         <Button onClick={() => triggerRefresh()}>Retry</Button>
       </div>
     )

@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { documentedPath } from '../lib/endpoints'
 
-const SOURCE = readFileSync(fileURLToPath(new URL('./Tts.tsx', import.meta.url)), 'utf8')
+const SOURCE = readFileSync(fileURLToPath(new URL('./TtsRegistry.tsx', import.meta.url)), 'utf8')
 
 /** `Tts.tsx` with comments stripped: prose must neither fail nor satisfy a code guard. */
 const CODE = SOURCE.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')
