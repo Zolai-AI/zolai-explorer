@@ -5,63 +5,64 @@
  * All endpoints require an admin key except the health probe.
  */
 
-import { apiGet, apiPost, apiPatch, apiDelete, API_BASE } from '../../lib/api'
-
-export const TELEGRAM_API_BASE = `${API_BASE}/telegram`
+import { apiGet, apiPost, apiPatch, apiDelete } from '../../lib/api'
+import { endpointPath } from '../../lib/endpoints'
 
 /** List all configured bots. */
 export async function fetchBots() {
-  return apiGet<Bot[]>(`${TELEGRAM_API_BASE}/bots`)
+  return apiGet<Bot[]>(endpointPath('telegram.bots.list'))
 }
 
 /** Get a single bot by ID. */
 export async function fetchBot(botId: number) {
-  return apiGet<BotDetail>(`${TELEGRAM_API_BASE}/bots/${botId}`)
+  return apiGet<BotDetail>(endpointPath('telegram.bots.get', { bot_id: botId }))
 }
 
 /** Create a new bot. */
 export async function createBot(payload: CreateBotPayload) {
-  return apiPost<BotResponse>(`${TELEGRAM_API_BASE}/bots`, payload)
+  return apiPost<BotResponse>(endpointPath('telegram.bots.create'), payload)
 }
 
 /** Update a bot. */
 export async function updateBot(botId: number, payload: UpdateBotPayload) {
-  return apiPatch<BotResponse>(`${TELEGRAM_API_BASE}/bots/${botId}`, payload)
+  return apiPatch<BotResponse>(endpointPath('telegram.bots.update', { bot_id: botId }), payload)
 }
 
 /** Delete a bot. */
 export async function deleteBot(botId: number) {
-  return apiDelete<{ ok: boolean; message: string }>(`${TELEGRAM_API_BASE}/bots/${botId}`)
+  return apiDelete<{ ok: boolean; message: string }>(
+    endpointPath('telegram.bots.delete', { bot_id: botId }),
+  )
 }
 
 /** Start a bot. */
 export async function startBot(botId: number) {
-  return apiPost<BotActionResponse>(`${TELEGRAM_API_BASE}/bots/${botId}/start`, {})
+  return apiPost<BotActionResponse>(endpointPath('telegram.bots.start', { bot_id: botId }), {})
 }
 
 /** Stop a bot. */
 export async function stopBot(botId: number) {
-  return apiPost<BotActionResponse>(`${TELEGRAM_API_BASE}/bots/${botId}/stop`, {})
+  return apiPost<BotActionResponse>(endpointPath('telegram.bots.stop', { bot_id: botId }), {})
 }
 
 /** Restart a bot. */
 export async function restartBot(botId: number) {
-  return apiPost<BotActionResponse>(`${TELEGRAM_API_BASE}/bots/${botId}/restart`, {})
+  return apiPost<BotActionResponse>(endpointPath('telegram.bots.restart', { bot_id: botId }), {})
 }
 
 /** Get bot statistics. */
 export async function fetchBotStats(botId: number) {
-  return apiGet<BotStatsResponse>(`${TELEGRAM_API_BASE}/bots/${botId}/stats`)
+  return apiGet<BotStatsResponse>(endpointPath('telegram.bots.stats', { bot_id: botId }))
 }
 
 /** List users who interacted with a bot. */
 export async function fetchBotUsers(botId: number) {
-  return apiGet<BotUser[]>(`${TELEGRAM_API_BASE}/bots/${botId}/users`)
+  return apiGet<BotUser[]>(endpointPath('telegram.bots.users', { bot_id: botId }))
 }
 
 /** Telegram health probe (no auth required). */
 export async function fetchTelegramHealth() {
-  return apiGet<TelegramHealth>(`${API_BASE}/telegram/health`, { absolute: true })
+  return apiGet<TelegramHealth>(endpointPath('telegram.health'))
 }
 
 // ---------------------------------------------------------------------------

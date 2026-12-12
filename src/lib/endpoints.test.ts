@@ -48,7 +48,7 @@ const LITERAL_CALL = /\bapi(?:Get|Post|Put|Fetch|GetAbsolute)(?:<[^>]*>)?\(\s*([
  * argument list is captured so a ternary of two ids still counts as "used".
  */
 const REGISTRY_CALL = /\b(?:endpointPath|queryLimitPath)\(([^)]*)\)/g
-const QUOTED_ID = /'([\w.]+)'/g
+const QUOTED_ID = /'([\w.-]+)'/g
 
 describe('endpoint registry', () => {
   it('has a unique id per record and no duplicate method + template pair', () => {

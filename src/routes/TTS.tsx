@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { Play, Pause, Download, Mic, Loader2, Settings, Speaker } from 'lucide-react'
 import { apiGet, apiPost } from '../lib/api'
+import { endpointPath } from '../lib/endpoints'
 import { Button } from '../components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select'
@@ -67,17 +68,17 @@ interface AudioPlayerState {
 // ===== API Functions =====
 
 async function fetchVoices(): Promise<VoicesResponse> {
-  const res = await apiGet<VoicesResponse>('/api/v1/tts/voices')
+  const res = await apiGet<VoicesResponse>(endpointPath('tts.voices.list'))
   return res
 }
 
 async function fetchStatus(): Promise<TTSStatus> {
-  const res = await apiGet<TTSStatus>('/api/v1/tts/health')
+  const res = await apiGet<TTSStatus>(endpointPath('tts.health'))
   return res
 }
 
 async function synthesize(request: SynthesisRequest): Promise<SynthesisResponse> {
-  const res = await apiPost<SynthesisResponse>('/api/v1/tts/synthesize', request)
+  const res = await apiPost<SynthesisResponse>(endpointPath('tts.synthesize'), request)
   return res
 }
 

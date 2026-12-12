@@ -4,6 +4,7 @@ import {
   DEFAULT_RELATED_LIMIT,
   DEFAULT_WORD_LIMIT,
   EVIDENCE_LIMIT_CHOICES,
+  LIMITED_WORD_SUB_RESOURCES,
   RELATED_LIMIT_CHOICES,
   SUB_RESOURCE_ENDPOINT,
   WORD_LIMIT_CHOICES,
@@ -108,11 +109,17 @@ describe('limit travels in the query string', () => {
     expect(path).not.toContain('page_size')
   })
 
-  it('is declared as a query limit on every sub-resource route', async () => {
+  it('is declared as a query limit on every limit-bearing sub-resource route', async () => {
     const { ENDPOINTS_BY_ID } = await import('../../lib/endpoints')
-    for (const id of Object.values(SUB_RESOURCE_ENDPOINT)) {
+    for (const key of LIMITED_WORD_SUB_RESOURCES) {
+      const id = SUB_RESOURCE_ENDPOINT[key]
       expect(ENDPOINTS_BY_ID[id].limit, id).toBe('query')
     }
+  })
+
+  it('does not claim a query limit for the morphology breakdown', async () => {
+    const { ENDPOINTS_BY_ID } = await import('../../lib/endpoints')
+    expect(ENDPOINTS_BY_ID[SUB_RESOURCE_ENDPOINT.morphology].limit).toBe('none')
   })
 })
 
