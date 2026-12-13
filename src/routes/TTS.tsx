@@ -245,6 +245,7 @@ function SynthesisTab({ voices, defaultVoice }: { voices: Voice[]; defaultVoice:
               <SelectContent>
                 <SelectItem value="ctd">Tedim Zolai (ctd)</SelectItem>
                 <SelectItem value="en">English (en)</SelectItem>
+                <SelectItem value="my">Myanmar (my)</SelectItem>
               </SelectContent>
             </Select>
           </div>
