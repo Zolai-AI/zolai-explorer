@@ -13,6 +13,9 @@ import {
   useZolaiToIPA,
   useIPARoundTrip,
   useIPAHealth,
+  useConsonantMap,
+  useVowelMap,
+  useToneMap,
   type IPAToZolaiRequest,
   type ZolaiToIPARequest,
   type RoundTripRequest,
@@ -36,6 +39,9 @@ type Direction = (typeof DIRECTIONS)[number]['value']
 
 export function IPA() {
   const { data: health, isLoading: healthLoading } = useIPAHealth()
+  const consonants = useConsonantMap()
+  const vowels = useVowelMap()
+  const tones = useToneMap()
   const ipaToZolai = useIPAToZolai()
   const zolaiToIpa = useZolaiToIPA()
   const roundTrip = useIPARoundTrip()
@@ -284,9 +290,9 @@ export function IPA() {
         </CardHeader>
         <CardContent>
           <StatGrid>
-            <Metric label="Consonants" value="—" />
-            <Metric label="Vowels" value="—" />
-            <Metric label="Tones" value="—" />
+            <Metric label="Consonants" value={consonants.data ? Object.keys(consonants.data).length : null} />
+            <Metric label="Vowels" value={vowels.data ? Object.keys(vowels.data).length : null} />
+            <Metric label="Tones" value={tones.data ? Object.keys(tones.data).length : null} />
           </StatGrid>
           <p className="text-xs text-muted-foreground mt-2">
             Mapping tables are served by the IPA bridge. Enable the data rows
