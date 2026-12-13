@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { Play, Pause, Download, Mic, Loader2, Settings, Speaker } from 'lucide-react'
-import { apiGet, apiPost } from '../lib/api'
+import { apiGet, apiPost, API_ORIGIN } from '../lib/api'
 import { endpointPath } from '../lib/endpoints'
 import { Button } from '../components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
@@ -205,7 +205,11 @@ function SynthesisTab({ voices, defaultVoice }: { voices: Voice[]; defaultVoice:
     mutationFn: synthesize,
     onSuccess: (data) => {
       if (data.success && data.audio_url) {
-        setAudioSrc(data.audio_url)
+        // The backend returns a path like /api/v1/tts/audio/....wav. Studio runs
+        // on a different origin than the API, so absolutify it against the API
+        // origin (which serves WAV and allows this origin via CORS).
+        const audioSrc = API_ORIGIN ? `${API_ORIGIN}${data.audio_url}` : data.audio_url
+        setAudioSrc(audioSrc)
         setDuration(data.duration_seconds ?? null)
         toast('Synthesis complete', { description: `Generated ${data.duration_seconds?.toFixed(1)}s of audio` })
       } else {
