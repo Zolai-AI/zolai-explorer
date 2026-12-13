@@ -27,10 +27,17 @@ interface Voice {
   is_default: boolean
 }
 
-interface VoicesResponse {
-  voices: Voice[]
-  default_voice: string
-}
+/**
+ * Studio voice list. The synthesis endpoint resolves a friendly name
+ * ("zolai-default") to the MMS-TTS model for the chosen language, so this
+ * list stays correct even if the member-gated registry returns a different
+ * shape. Each entry maps to a real MMS-TTS model id.
+ */
+const FALLBACK_VOICES: Voice[] = [
+  { id: 'facebook/mms-tts-ctd', name: 'Zolai (Tedim) — ctd', language: 'ctd', is_default: true },
+  { id: 'facebook/mms-tts-eng', name: 'English — en', language: 'en', is_default: false },
+  { id: 'facebook/mms-tts-mya', name: 'Myanmar — my', language: 'my', is_default: false },
+]
 
 interface TTSStatus {
   status: string
@@ -66,11 +73,6 @@ interface AudioPlayerState {
 }
 
 // ===== API Functions =====
-
-async function fetchVoices(): Promise<VoicesResponse> {
-  const res = await apiGet<VoicesResponse>(endpointPath('tts.voices.list'))
-  return res
-}
 
 async function fetchStatus(): Promise<TTSStatus> {
   const res = await apiGet<TTSStatus>(endpointPath('tts.health'))
@@ -193,7 +195,7 @@ function SynthesisTab({ voices, defaultVoice }: { voices: Voice[]; defaultVoice:
   
   const [text, setText] = useState('')
   const [voice, setVoice] = useState(defaultVoice)
-  const [language, setLanguage] = useState('ted')
+  const [language, setLanguage] = useState('ctd')
   const [speed, setSpeed] = useState(1.0)
   const [format, setFormat] = useState('wav')
   const [audioSrc, setAudioSrc] = useState<string | null>(null)
@@ -223,6 +225,20 @@ function SynthesisTab({ voices, defaultVoice }: { voices: Voice[]; defaultVoice:
     synthesizeMutation.mutate({ text, voice, language, speed, format })
   }
 
+  // Keep voice and language consistent: picking a voice selects its language,
+  // and picking a language selects the matching voice model.
+  const handleVoiceChange = (nextVoice: string) => {
+    setVoice(nextVoice)
+    const match = voices.find((v) => v.id === nextVoice)
+    if (match?.language) setLanguage(match.language)
+  }
+
+  const handleLanguageChange = (nextLanguage: string) => {
+    setLanguage(nextLanguage)
+    const match = voices.find((v) => v.language === nextLanguage)
+    if (match) setVoice(match.id)
+  }
+
   return (
     <Card className="flex flex-col h-full">
       <CardHeader>
@@ -246,16 +262,15 @@ function SynthesisTab({ voices, defaultVoice }: { voices: Voice[]; defaultVoice:
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <VoiceSelector voices={voices} selectedVoice={voice} onChange={setVoice} disabled={synthesizeMutation.isPending} />
+          <VoiceSelector voices={voices} selectedVoice={voice} onChange={handleVoiceChange} disabled={synthesizeMutation.isPending} />
           <div className="space-y-2">
             <Label htmlFor="language">Language</Label>
-            <Select value={language} onValueChange={setLanguage} disabled={synthesizeMutation.isPending}>
+            <Select value={language} onValueChange={handleLanguageChange} disabled={synthesizeMutation.isPending}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="ted">Tedim Zolai (ted)</SelectItem>
-                <SelectItem value="zolai">Zolai (zolai)</SelectItem>
-                <SelectItem value="zomi">Zomi (zomi)</SelectItem>
+                <SelectItem value="ctd">Tedim Zolai / Zolai / Zomi (ctd)</SelectItem>
                 <SelectItem value="en">English (en)</SelectItem>
+                <SelectItem value="my">Myanmar (my)</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -284,8 +299,6 @@ function SynthesisTab({ voices, defaultVoice }: { voices: Voice[]; defaultVoice:
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="wav">WAV (uncompressed)</SelectItem>
-              <SelectItem value="mp3">MP3 (compressed)</SelectItem>
-              <SelectItem value="ogg">OGG (compressed)</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -420,16 +433,12 @@ function StatusTab({ status }: { status: TTSStatus }) {
 // ===== Main TTS Page =====
 
 export function TTS() {
-  const { data: voicesData, isLoading: voicesLoading } = useQuery({
-    queryKey: ['tts', 'voices'],
-    queryFn: fetchVoices,
-  })
   const { data: statusData, isLoading: statusLoading } = useQuery({
     queryKey: ['tts', 'status'],
     queryFn: fetchStatus,
   })
 
-  if (voicesLoading || statusLoading) {
+  if (statusLoading) {
     return (
       <div className="space-y-4 p-6" role="status" aria-live="polite">
         <div className="h-8 w-48 animate-pulse bg-muted rounded" />
@@ -439,8 +448,8 @@ export function TTS() {
     )
   }
 
-  const voices = voicesData?.voices ?? []
-  const defaultVoice = voicesData?.default_voice ?? 'zolai-default'
+  const voices = FALLBACK_VOICES
+  const defaultVoice = FALLBACK_VOICES.find((v) => v.is_default)?.id ?? FALLBACK_VOICES[0].id
   const status = statusData ?? { status: 'unknown', engine: 'unknown', available_voices: 0, gpu_available: false, supported_languages: [], supported_formats: [] }
 
   return (
