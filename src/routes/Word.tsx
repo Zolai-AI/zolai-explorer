@@ -168,7 +168,7 @@ export function Word() {
       const result = await speakWord.mutateAsync({
         text: word,
         voice: 'zolai-default',
-        language: 'ted',
+        language: 'ctd',
         speed: 1.0,
         format: 'wav',
       })
