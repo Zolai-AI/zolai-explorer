@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -13,6 +13,7 @@ import {
   Search,
   ShieldCheck,
   Volume2,
+  Play,
 } from 'lucide-react'
 import { API_ORIGIN } from '../lib/api'
 import {
@@ -159,6 +160,7 @@ export function Word() {
   const speakWord = useWordSpeak()
   const [audioSrc, setAudioSrc] = useState<string | null>(null)
   const [isSpeaking, setIsSpeaking] = useState(false)
+  const audioRef = useRef<HTMLAudioElement>(null)
 
   const handleSpeak = async () => {
     if (!word.trim()) return
@@ -177,6 +179,11 @@ export function Word() {
         // origin (which serves WAV and allows this origin via CORS).
         const audioSrc = API_ORIGIN ? `${API_ORIGIN}${result.audio_url}` : result.audio_url
         setAudioSrc(audioSrc)
+        // Play immediately once the WAV is ready; browsers may block
+        // autoplay, so the visible Play button below is the fallback.
+        audioRef.current?.play().catch(() => {
+          setIsSpeaking(false)
+        })
       } else {
         setIsSpeaking(false)
       }
@@ -248,12 +255,29 @@ export function Word() {
                   </>
                 )}
               </Button>
+              {audioSrc && (
+                <Button
+                  variant="default"
+                  size="xs"
+                  onClick={() => audioRef.current?.play()}
+                >
+                  <Play className="mr-1 size-3.5" />
+                  Play
+                </Button>
+              )}
             </div>
           )}
           {audioSrc && (
             <div className="flex items-center gap-2 mt-1">
               <Volume2 className="size-4 text-primary" />
-              <audio src={audioSrc} autoPlay className="hidden" />
+              <audio
+                ref={audioRef}
+                src={audioSrc}
+                autoPlay
+                crossOrigin="anonymous"
+                className="hidden"
+                onError={() => setIsSpeaking(false)}
+              />
               <span className="text-xs text-muted-foreground">
                 Speaking “{word}”
               </span>
