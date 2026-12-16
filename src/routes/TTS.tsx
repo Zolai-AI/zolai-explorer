@@ -126,9 +126,12 @@ function AudioPlayer({ src, onEnded }: { src: string | null; onEnded?: () => voi
   const audioRef = useRef<HTMLAudioElement>(null)
 
   useEffect(() => {
-    if (src) {
-      setState(prev => ({ ...prev, src, playing: true, progress: 0 }))
-    }
+    if (!src || !audioRef.current) return
+    setState(prev => ({ ...prev, src, playing: true, progress: 0 }))
+    audioRef.current.play().catch(() => {
+      // Autoplay may be blocked by the browser; the play button still works.
+      setState(prev => ({ ...prev, playing: false }))
+    })
   }, [src])
 
   const togglePlay = () => {
@@ -169,9 +172,13 @@ function AudioPlayer({ src, onEnded }: { src: string | null; onEnded?: () => voi
       <audio
         ref={audioRef}
         src={state.src}
+        crossOrigin="anonymous"
         onTimeUpdate={handleTimeUpdate}
         onEnded={handleEnded}
         onLoadedMetadata={() => setState(prev => ({ ...prev, duration: audioRef.current?.duration || 0 }))}
+        onError={() => {
+          setState(prev => ({ ...prev, playing: false }))
+        }}
       />
       <div className="flex items-center gap-3">
         <Button variant="ghost" size="icon" onClick={togglePlay} disabled={!state.src}>
