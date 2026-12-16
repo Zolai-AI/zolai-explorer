@@ -269,16 +269,6 @@ export const ROUTES = [
     nav: true,
   },
   {
-    id: 'ipa.words',
-    path: '/ipa/words',
-    label: 'IPA Words',
-    description: 'Word + IPA pair listing',
-    minRole: 'anonymous',
-    icon: 'type',
-    keywords: 'ipa word pronunciation transcription',
-    nav: false,
-  },
-  {
     id: 'telegram',
     path: '/telegram',
     label: 'Telegram Bots',

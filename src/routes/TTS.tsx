@@ -5,7 +5,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { Play, Pause, Download, Mic, Loader2, Settings, Speaker } from 'lucide-react'
-import { apiGetAbsolute, apiPost } from '../lib/api'
+import { apiGet, apiPost, API_ORIGIN } from '../lib/api'
+import { endpointPath } from '../lib/endpoints'
 import { Button } from '../components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select'
@@ -13,8 +14,6 @@ import { Textarea } from '../components/ui/textarea'
 import { Label } from '../components/ui/label'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs'
 import { toast } from 'sonner'
-import { endpointPath } from '../lib/endpoints'
-import { useTtsVoices } from '../features/tts/api'
 
 // ===== Types =====
 
@@ -27,6 +26,18 @@ interface Voice {
   sample_url?: string
   is_default: boolean
 }
+
+/**
+ * Studio voice list. The synthesis endpoint resolves a friendly name
+ * ("zolai-default") to the MMS-TTS model for the chosen language, so this
+ * list stays correct even if the member-gated registry returns a different
+ * shape. Each entry maps to a real MMS-TTS model id.
+ */
+const FALLBACK_VOICES: Voice[] = [
+  { id: 'facebook/mms-tts-ctd', name: 'Zolai (Tedim) — ctd', language: 'ctd', is_default: true },
+  { id: 'facebook/mms-tts-eng', name: 'English — en', language: 'en', is_default: false },
+  { id: 'facebook/mms-tts-mya', name: 'Myanmar — my', language: 'my', is_default: false },
+]
 
 interface TTSStatus {
   status: string
@@ -64,7 +75,7 @@ interface AudioPlayerState {
 // ===== API Functions =====
 
 async function fetchStatus(): Promise<TTSStatus> {
-  const res = await apiGetAbsolute<TTSStatus>('/api/v1/tts/health')
+  const res = await apiGet<TTSStatus>(endpointPath('tts.health'))
   return res
 }
 
@@ -181,7 +192,7 @@ function AudioPlayer({ src, onEnded }: { src: string | null; onEnded?: () => voi
 }
 
 function SynthesisTab({ voices, defaultVoice }: { voices: Voice[]; defaultVoice: string }) {
-
+  
   const [text, setText] = useState('')
   const [voice, setVoice] = useState(defaultVoice)
   const [language, setLanguage] = useState('ctd')
@@ -261,7 +272,7 @@ function SynthesisTab({ voices, defaultVoice }: { voices: Voice[]; defaultVoice:
             <Select value={language} onValueChange={handleLanguageChange} disabled={synthesizeMutation.isPending}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="ctd">Tedim Zolai (ctd)</SelectItem>
+                <SelectItem value="ctd">Tedim Zolai / Zolai / Zomi (ctd)</SelectItem>
                 <SelectItem value="en">English (en)</SelectItem>
                 <SelectItem value="my">Myanmar (my)</SelectItem>
               </SelectContent>
@@ -325,7 +336,7 @@ function SynthesisTab({ voices, defaultVoice }: { voices: Voice[]; defaultVoice:
             <AudioPlayer src={audioSrc} />
             <div className="flex gap-2">
               <Button variant="outline" asChild>
-                <a href={audioSrc} download={`tts-${voice}.wav`}>
+                <a href={audioSrc} download={`tts-${voice}.${format}`}>
                   <Download className="mr-2 h-4 w-4" />
                   Download
                 </a>
@@ -426,7 +437,6 @@ function StatusTab({ status }: { status: TTSStatus }) {
 // ===== Main TTS Page =====
 
 export function TTS() {
-  const { data: voicesData, isLoading: voicesLoading } = useTtsVoices()
   const { data: statusData, isLoading: statusLoading } = useQuery({
     queryKey: ['tts', 'status'],
     queryFn: fetchStatus,
@@ -442,16 +452,8 @@ export function TTS() {
     )
   }
 
-  const voices: Voice[] = (voicesData?.voices ?? []).map((v) => ({
-    id: v.voice_key,
-    name: v.provider_voice_id,
-    language: v.provider,
-    gender: undefined,
-    description: v.legal_notes ?? undefined,
-    sample_url: undefined,
-    is_default: false,
-  }))
-  const defaultVoice = voices.length > 0 ? voices[0].id : 'zolai-default'
+  const voices = FALLBACK_VOICES
+  const defaultVoice = FALLBACK_VOICES.find((v) => v.is_default)?.id ?? FALLBACK_VOICES[0].id
   const status = statusData ?? { status: 'unknown', engine: 'unknown', available_voices: 0, gpu_available: false, supported_languages: [], supported_formats: [] }
 
   return (
@@ -490,3 +492,5 @@ export function TTS() {
     </div>
   )
 }
+
+// Need React for the AudioPlayer component

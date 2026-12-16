@@ -1,31 +1,14 @@
 /**
- * /api/v1/ipa/* endpoints — IPA bridge + word + IPA (transcription) contract.
+ * Endpoint bindings for the IPA Bridge panel.
  *
- * Endpoints are registered in src/lib/endpoints.ts under the ids:
- *   ipa.health              -> GET /ipa/health              (service health check)
- *   ipa.to-zolai            -> POST /ipa/to-zolai           (IPA → Zolai orthography)
- *   ipa.to-ipa              -> POST /ipa/to-ipa             (Zolai → IPA transcription)
- *   ipa.round-trip          -> POST /ipa/round-trip         (IPA → Zolai → IPA round-trip)
- *   ipa.words               -> GET /ipa/words               (list, cursor-paginated, optional q)
- *   ipa.word                -> GET /ipa/word/{word}         (single IPA lookup)
- *   ipa.word.put            -> PUT /ipa/word/{word}         (set/correct IPA — dataset:edit)
- *   ipa.word.from-zolai     -> POST /ipa/word/{word}/from-zolai (generate IPA from Zolai)
- *
- * Paths come from the registry — no path literals here.
+ * All IPA endpoints are public, read-only conversions — they run as queries
+ * (GET maps) or on-demand mutations (POST conversions), matching the API
+ * contract in `zolai-core/zolai/api/ipa_router.py`.
  */
 
-import { useMutation, useQuery } from '@tanstack/react-query'
-import { apiGet, apiPost, apiPut } from '../../lib/api'
+import { useQuery, useMutation } from '@tanstack/react-query'
+import { apiGet, apiPost } from '../../lib/api'
 import { endpointPath } from '../../lib/endpoints'
-import type {
-  IPAWordList,
-  IPAWordResponse,
-  IPAFromZolaiResponse,
-} from '../../lib/schemas'
-
-// ---------------------------------------------------------------------------
-// Conversion request/response types (IPA bridge)
-// ---------------------------------------------------------------------------
 
 export interface IPAToZolaiRequest {
   ipa: string
@@ -60,144 +43,72 @@ export interface RoundTripResponse {
   is_stable: boolean
 }
 
-// ---------------------------------------------------------------------------
-// Health
-// ---------------------------------------------------------------------------
+export interface IPAMap {
+  [key: string]: string
+}
 
-export interface IPAHealthResponse {
+export interface IPAHealth {
   status: string
   service: string
   version: string
 }
 
-export async function fetchIPAHealth(): Promise<IPAHealthResponse> {
-  return apiGet<IPAHealthResponse>(endpointPath('ipa.health'), { signal: undefined as any })
-}
-
+/** GET /ipa/health — service health check. */
 export function useIPAHealth() {
-  return useQuery<IPAHealthResponse>({
+  return useQuery({
     queryKey: ['ipa', 'health'],
-    queryFn: fetchIPAHealth,
+    queryFn: async (): Promise<IPAHealth> =>
+      apiGet<IPAHealth>(endpointPath('ipa.health')),
   })
 }
 
-// ---------------------------------------------------------------------------
-// Conversion: IPA → Zolai
-// ---------------------------------------------------------------------------
-
-export async function fetchIPAToZolai(req: IPAToZolaiRequest): Promise<IPAToZolaiResponse> {
-  return apiPost<IPAToZolaiResponse>(endpointPath('ipa.to-zolai'), req)
+/** GET /ipa/maps/consonants — IPA → Zolai consonant mapping table. */
+export function useConsonantMap() {
+  return useQuery({
+    queryKey: ['ipa', 'maps', 'consonants'],
+    queryFn: async (): Promise<IPAMap> =>
+      apiGet<IPAMap>(endpointPath('ipa.maps.consonants')),
+  })
 }
 
+/** GET /ipa/maps/vowels — IPA → Zolai vowel mapping table. */
+export function useVowelMap() {
+  return useQuery({
+    queryKey: ['ipa', 'maps', 'vowels'],
+    queryFn: async (): Promise<IPAMap> =>
+      apiGet<IPAMap>(endpointPath('ipa.maps.vowels')),
+  })
+}
+
+/** GET /ipa/maps/tones — IPA tone → Zolai tone-number mapping table. */
+export function useToneMap() {
+  return useQuery({
+    queryKey: ['ipa', 'maps', 'tones'],
+    queryFn: async (): Promise<IPAMap> =>
+      apiGet<IPAMap>(endpointPath('ipa.maps.tones')),
+  })
+}
+
+/** POST /ipa/to-zolai — IPA transcription → Zolai/Tedim orthography. */
 export function useIPAToZolai() {
   return useMutation({
-    mutationFn: (req: IPAToZolaiRequest) => fetchIPAToZolai(req),
+    mutationFn: async (req: IPAToZolaiRequest): Promise<IPAToZolaiResponse> =>
+      apiPost<IPAToZolaiResponse>(endpointPath('ipa.to-zolai'), req),
   })
 }
 
-// ---------------------------------------------------------------------------
-// Conversion: Zolai → IPA
-// ---------------------------------------------------------------------------
-
-export async function fetchZolaiToIPA(req: ZolaiToIPARequest): Promise<ZolaiToIPAResponse> {
-  return apiPost<ZolaiToIPAResponse>(endpointPath('ipa.to-ipa'), req)
-}
-
+/** POST /ipa/to-ipa — Zolai/Tedim orthography → IPA transcription. */
 export function useZolaiToIPA() {
   return useMutation({
-    mutationFn: (req: ZolaiToIPARequest) => fetchZolaiToIPA(req),
+    mutationFn: async (req: ZolaiToIPARequest): Promise<ZolaiToIPAResponse> =>
+      apiPost<ZolaiToIPAResponse>(endpointPath('ipa.to-ipa'), req),
   })
 }
 
-// ---------------------------------------------------------------------------
-// Round-trip stability check
-// ---------------------------------------------------------------------------
-
-export async function fetchIPARoundTrip(req: RoundTripRequest): Promise<RoundTripResponse> {
-  return apiPost<RoundTripResponse>(endpointPath('ipa.round-trip'), req)
-}
-
+/** POST /ipa/round-trip — IPA → Zolai → IPA round-trip stability check. */
 export function useIPARoundTrip() {
   return useMutation({
-    mutationFn: (req: RoundTripRequest) => fetchIPARoundTrip(req),
-  })
-}
-
-// ---------------------------------------------------------------------------
-// Per-word IPA storage
-// ---------------------------------------------------------------------------
-
-/**
- * GET /ipa/words — list all word + IPA pairs (cursor-paginated, optional q filter).
- */
-export function fetchIPAWords(params: { cursor?: string; limit?: number; q?: string } = {}) {
-  const path = endpointPath('ipa.words')
-  const qs = new URLSearchParams()
-  if (params.cursor) qs.set('cursor', params.cursor)
-  if (params.limit !== undefined) qs.set('limit', String(params.limit))
-  if (params.q) qs.set('q', params.q)
-  const suffix = qs.toString() ? `?${qs.toString()}` : ''
-  return apiGet<IPAWordList>(`${path}${suffix}`, { signal: undefined as any })
-}
-
-/**
- * React Query hook: useIPAWords({ cursor, limit, q })
- */
-export function useIPAWords(params: { cursor?: string; limit?: number; q?: string } = {}) {
-  return useQuery<IPAWordList>({
-    queryKey: ['ipa', 'words', params.cursor, params.limit, params.q],
-    queryFn: () => fetchIPAWords(params),
-    enabled: true,
-  })
-}
-
-/**
- * GET /ipa/word/{word} — single IPA reading.
- */
-export function fetchIPAWord(word: string) {
-  return apiGet<IPAWordResponse>(endpointPath('ipa.word', { word }), { signal: undefined as any })
-}
-
-/**
- * React Query hook: useIPAWord(word)
- */
-export function useIPAWord(word: string) {
-  return useQuery<IPAWordResponse>({
-    queryKey: ['word', wordKey(word), 'ipa'],
-    queryFn: () => fetchIPAWord(word),
-    enabled: word.trim().length > 0,
-  })
-}
-
-/** Lower-cased word used for cache keys and the request path. */
-function wordKey(word: string): string {
-  return word.trim().toLowerCase()
-}
-
-/**
- * PUT /ipa/word/{word} — update (or create-if-absent) a word's IPA.
- */
-export async function updateIPAWord(word: string, ipa: string): Promise<IPAWordResponse> {
-  return apiPut<IPAWordResponse>(endpointPath('ipa.word.put', { word }), { ipa })
-}
-
-/** Mutation hook: update a word's IPA reading. */
-export function useUpdateIPAWord() {
-  return useMutation({
-    mutationFn: ({ word, ipa }: { word: string; ipa: string }) => updateIPAWord(word, ipa),
-  })
-}
-
-/**
- * POST /ipa/word/{word}/from-zolai — generate IPA via the transliteration bridge.
- */
-export async function fetchIPAFromZolai(word: string): Promise<IPAFromZolaiResponse> {
-  return apiPost<IPAFromZolaiResponse>(endpointPath('ipa.word.from-zolai', { word }), undefined)
-}
-
-/** Mutation hook: generate IPA from a Zolai word via the bridge. */
-export function useIPAFromZolai() {
-  return useMutation({
-    mutationFn: ({ word }: { word: string }) => fetchIPAFromZolai(word),
+    mutationFn: async (req: RoundTripRequest): Promise<RoundTripResponse> =>
+      apiPost<RoundTripResponse>(endpointPath('ipa.round-trip'), req),
   })
 }
