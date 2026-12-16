@@ -139,6 +139,8 @@ used, or if this table drifts.
 |--------|------|-------|---------|
 | GET | `/api/v1/auth/me` | public | — |
 | GET | `/api/v1/auth/capabilities` | public | — |
+| POST | `/api/v1/auth/login` | public | — |
+| POST | `/api/v1/auth/logout` | session (Bearer) | — |
 | GET | `/api/v1/word/{word}` | `dataset:read` | — |
 | GET | `/api/v1/word/{word}/forms` | `dataset:read` | query, 1–100 (default 20) |
 | GET | `/api/v1/word/{word}/contexts` | `dataset:read` | query, 1–100 (default 20) |
@@ -146,12 +148,25 @@ used, or if this table drifts.
 | GET | `/api/v1/word/{word}/patterns` | `dataset:read` | query, 1–100 (default 20) |
 | GET | `/api/v1/word/{word}/evidence` | `dataset:read` | query, 1–200 (default 50) |
 | GET | `/api/v1/word/{word}/related` | `dataset:read` | query, 1–50 (default 12) |
+| GET | `/api/v1/word/{word}/morphology` | `dataset:read` | — |
+| POST | `/api/v1/word/fill-all` | `dataset:write` | — |
 | POST | `/api/v1/analyze/sentence` | `rag:read` | — |
 | POST | `/api/v1/analyze/paragraph` | `rag:read` | — |
+| POST | `/api/v1/linguistics/pos` | `pos:read` | — |
+| GET | `/api/v1/linguistics/syllable?word={word}` | `dataset:read` | — |
+| GET | `/api/v1/tts/voices` | member role | — |
+| GET | `/api/v1/tts/generations` | member role | query, 1–500 (default 50) |
+| GET | `/api/v1/tts/health` | public | — |
+| POST | `/api/v1/tts/synthesize` | public | — |
+| GET | `/api/v1/ipa/health` | public | — |
+| POST | `/api/v1/ipa/to-zolai` | public | — |
+| POST | `/api/v1/ipa/to-ipa` | public | — |
+| POST | `/api/v1/ipa/round-trip` | public | — |
+| GET | `/api/v1/ipa/maps/consonants` | public | — |
+| GET | `/api/v1/ipa/maps/vowels` | public | — |
+| GET | `/api/v1/ipa/maps/tones` | public | — |
 | POST | `/api/v1/search` | `dataset:read` | body |
 | POST | `/api/v1/rag` | `rag:read` | body |
-| POST | `/api/v1/auth/login` | public | — |
-| POST | `/api/v1/auth/logout` | session (Bearer) | — |
 | POST | `/api/v1/assistant/chat` | public | — |
 | POST | `/api/v1/admin/assistant/chat` | `agent:run` + admin role | — |
 | POST | `/api/v1/assistant/feedback` | public | — |
@@ -178,27 +193,36 @@ used, or if this table drifts.
 | GET | `/api/v1/admin/ai-providers` | `settings:read` | — |
 | PUT | `/api/v1/admin/ai-providers/{catalog_id}` | `settings:write` | — |
 | POST | `/api/v1/admin/ai-providers/{catalog_id}/activate` | `settings:write` | — |
-| POST | `/api/v1/admin/ai-providers/{catalog_id}/test` | `settings:write` | — |
-| POST | `/api/v1/admin/ai-providers/{catalog_id}/refresh-models` | `settings:write` | — |
 | GET | `/api/v1/admin/api-keys` | `apikey:manage` | — |
 | POST | `/api/v1/admin/api-keys` | `apikey:manage` | — |
 | POST | `/api/v1/admin/api-keys/{key_id}/rotate` | `apikey:manage` | — |
 | POST | `/api/v1/admin/api-keys/{key_id}/revoke` | `apikey:manage` | — |
+| POST | `/api/v1/admin/ai-providers/{catalog_id}/test` | `settings:write` | — |
+| POST | `/api/v1/admin/ai-providers/{catalog_id}/refresh-models` | `settings:write` | — |
 | GET | `/api/v1/admin/users` | `user:manage` + admin role | — |
 | POST | `/api/v1/admin/users` | `user:manage` + admin role | — |
 | PUT | `/api/v1/admin/users/{username}` | `user:manage` + admin role | — |
 | PUT | `/api/v1/admin/users/{username}/password` | `user:manage` + admin role | — |
 | POST | `/api/v1/admin/users/{username}/revoke-sessions` | `user:manage` + admin role | — |
+| GET | `/api/v1/telegram/bots` | admin role | — |
+| GET | `/api/v1/telegram/bots/{bot_id}` | admin role | — |
+| POST | `/api/v1/telegram/bots` | admin role | — |
+| PATCH | `/api/v1/telegram/bots/{bot_id}` | admin role | — |
+| DELETE | `/api/v1/telegram/bots/{bot_id}` | admin role | — |
+| POST | `/api/v1/telegram/bots/{bot_id}/start` | admin role | — |
+| POST | `/api/v1/telegram/bots/{bot_id}/stop` | admin role | — |
+| POST | `/api/v1/telegram/bots/{bot_id}/restart` | admin role | — |
+| GET | `/api/v1/telegram/bots/{bot_id}/stats` | admin role | — |
+| GET | `/api/v1/telegram/bots/{bot_id}/users` | admin role | — |
+| GET | `/api/v1/telegram/health` | public | — |
+| GET | `/api/v1/records` | `dataset:read` (`dataset:edit` for `table=contributions`) | query, 1–500 (default 50) |
 | POST | `/api/v1/role-requests` | member role + session | — |
 | GET | `/api/v1/role-requests/mine` | member role + session | query, 1–100 (default 20) |
 | GET | `/api/v1/role-requests` | `role:manage` + superadmin | query, 1–200 (default 50) |
 | POST | `/api/v1/role-requests/{request_id}/decision` | `role:manage` + superadmin | — |
-| GET | `/api/v1/records` | `dataset:read` (`dataset:edit` for `table=contributions`) | query, 1–500 (default 50) |
 | GET | `/api/v1/audit` | `audit:read` | query, 1–500 (default 50) |
 | PATCH | `/api/v1/review/records/{table}/{row_id}` | `dataset:edit` | — |
-| GET | `/api/v1/tts/voices` | member role | — |
 | GET | `/api/v1/tts/voices/{voice_key}` | member role | — |
-| GET | `/api/v1/tts/generations` | member role | query, 1–500 (default 50) |
 
 There is **no** `page_size` anywhere in the API — `limit` is the only name, and it travels in the
 query string on GET routes and in the JSON body on the POST search/RAG routes. `/health`, `/docs`,

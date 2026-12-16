@@ -162,11 +162,11 @@ const PAGES: Record<RoutePath, ReactNode> = {
   '/review': <Review />,
   '/contribute': <Contribute />,
   '/requests': <Requests />,
-  '/settings': <Settings />,
   '/tts': <TTS />,
   '/ipa': <IPA />,
   '/ipa/words': <IPAWords />,
   '/telegram': <Telegram />,
+  '/settings': <Settings />,
 }
 
 /** `/word` → `word` (React Router paths are relative, and `/` is the index). */

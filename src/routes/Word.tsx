@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   Volume2,
 } from 'lucide-react'
+import { API_ORIGIN } from '../lib/api'
 import {
   DEFAULT_WORD_LIMIT,
   SUB_RESOURCE_ENDPOINT,
@@ -168,12 +169,16 @@ export function Word() {
       const result = await speakWord.mutateAsync({
         text: word,
         voice: 'zolai-default',
-        language: 'ted',
+        language: 'ctd',
         speed: 1.0,
         format: 'wav',
       })
       if (result.success && result.audio_url) {
-        setAudioSrc(result.audio_url)
+        // The backend returns a path like /api/v1/tts/audio/....wav. Studio runs
+        // on a different origin than the API, so absolutify it against the API
+        // origin (which serves WAV and allows this origin via CORS).
+        const audioSrc = API_ORIGIN ? `${API_ORIGIN}${result.audio_url}` : result.audio_url
+        setAudioSrc(audioSrc)
       } else {
         setIsSpeaking(false)
       }

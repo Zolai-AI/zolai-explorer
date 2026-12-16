@@ -260,6 +260,16 @@ export const SUB_RESOURCE_ENDPOINT: Record<WordSubResource, EndpointId> = {
   ipa: 'ipa.word',
 }
 
+/** Sub-resource tabs that expose a server-side limit control. */
+export const LIMITED_WORD_SUB_RESOURCES = [
+  'contexts',
+  'collocations',
+  'patterns',
+  'evidence',
+  'forms',
+  'related',
+] as const satisfies readonly WordSubResource[]
+
 export const WORD_SUB_RESOURCES: { key: WordSubResource; label: string; hint: string }[] = [
   {
     key: 'contexts',

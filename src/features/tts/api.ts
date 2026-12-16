@@ -13,7 +13,7 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { apiGet } from '../../lib/api'
-import { endpointPath, queryLimitPath } from '../../lib/endpoints'
+import { clampLimit, endpointPath } from '../../lib/endpoints'
 import {
   TtsGenerationListSchema,
   TtsVoiceListSchema,
@@ -69,12 +69,13 @@ export async function fetchTtsGenerations(
   signal?: AbortSignal,
 ): Promise<TtsGenerationList> {
   const { batch_id, limit } = params
-  let path = endpointPath('tts.generations.list')
+  const base = endpointPath('tts.generations.list')
+  const query = new URLSearchParams()
+  if (batch_id) query.set('batch_id', batch_id)
   if (limit !== undefined) {
-    path = queryLimitPath('tts.generations.list', { batch_id: batch_id ?? '' }, limit)
-  } else if (batch_id) {
-    path += `?batch_id=${encodeURIComponent(batch_id)}`
+    query.set('limit', String(clampLimit('tts.generations.list', limit)))
   }
+  const path = query.size > 0 ? `${base}?${query.toString()}` : base
   return parseOrThrow(
     TtsGenerationListSchema,
     await apiGet<unknown>(path, { signal }),

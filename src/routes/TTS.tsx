@@ -194,7 +194,11 @@ function SynthesisTab({ voices, defaultVoice }: { voices: Voice[]; defaultVoice:
     mutationFn: synthesize,
     onSuccess: (data) => {
       if (data.success && data.audio_url) {
-        setAudioSrc(data.audio_url)
+        // The backend returns a path like /api/v1/tts/audio/....wav. Studio runs
+        // on a different origin than the API, so absolutify it against the API
+        // origin (which serves WAV and allows this origin via CORS).
+        const audioSrc = API_ORIGIN ? `${API_ORIGIN}${data.audio_url}` : data.audio_url
+        setAudioSrc(audioSrc)
         setDuration(data.duration_seconds ?? null)
         toast('Synthesis complete', { description: `Generated ${data.duration_seconds?.toFixed(1)}s of audio` })
       } else {
@@ -212,6 +216,20 @@ function SynthesisTab({ voices, defaultVoice }: { voices: Voice[]; defaultVoice:
       return
     }
     synthesizeMutation.mutate({ text, voice, language, speed, format })
+  }
+
+  // Keep voice and language consistent: picking a voice selects its language,
+  // and picking a language selects the matching voice model.
+  const handleVoiceChange = (nextVoice: string) => {
+    setVoice(nextVoice)
+    const match = voices.find((v) => v.id === nextVoice)
+    if (match?.language) setLanguage(match.language)
+  }
+
+  const handleLanguageChange = (nextLanguage: string) => {
+    setLanguage(nextLanguage)
+    const match = voices.find((v) => v.language === nextLanguage)
+    if (match) setVoice(match.id)
   }
 
   return (
@@ -237,14 +255,15 @@ function SynthesisTab({ voices, defaultVoice }: { voices: Voice[]; defaultVoice:
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <VoiceSelector voices={voices} selectedVoice={voice} onChange={setVoice} disabled={synthesizeMutation.isPending} />
+          <VoiceSelector voices={voices} selectedVoice={voice} onChange={handleVoiceChange} disabled={synthesizeMutation.isPending} />
           <div className="space-y-2">
             <Label htmlFor="language">Language</Label>
-            <Select value={language} onValueChange={setLanguage} disabled={synthesizeMutation.isPending}>
+            <Select value={language} onValueChange={handleLanguageChange} disabled={synthesizeMutation.isPending}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="ctd">Tedim Zolai (ctd)</SelectItem>
                 <SelectItem value="en">English (en)</SelectItem>
+                <SelectItem value="my">Myanmar (my)</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -413,7 +432,7 @@ export function TTS() {
     queryFn: fetchStatus,
   })
 
-  if (voicesLoading || statusLoading) {
+  if (statusLoading) {
     return (
       <div className="space-y-4 p-6" role="status" aria-live="polite">
         <div className="h-8 w-48 animate-pulse bg-muted rounded" />

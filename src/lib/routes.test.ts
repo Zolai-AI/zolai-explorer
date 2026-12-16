@@ -98,6 +98,8 @@ const ICONS: RouteIconName[] = [
   'file-text',
   'shield-check',
   'sparkles',
+  'mic',
+  'ipa',
 ]
 
 /** `<name> />` — a panel rendered by the router's `PAGES` map. */

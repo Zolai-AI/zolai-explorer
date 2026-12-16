@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
+  AudioLines,
   BookOpen,
   Bot,
   Database,
@@ -10,6 +11,7 @@ import {
   LogIn,
   Link2,
   MessageSquareQuote,
+  Mic,
   Monitor,
   Moon,
   Network,
@@ -80,6 +82,9 @@ const ROUTE_ICONS: Record<string, LucideIcon> = {
   'nav-review': FileText,
   'nav-contribute': FileText,
   'nav-requests': ShieldCheck,
+  'nav-tts': Mic,
+  'nav-ipa': AudioLines,
+  'nav-telegram': Bot,
 }
 
 const THEME_ICONS: Record<Theme, LucideIcon> = {
