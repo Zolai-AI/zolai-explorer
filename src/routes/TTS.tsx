@@ -116,41 +116,46 @@ function VoiceSelector({ voices, selectedVoice, onChange, disabled }: {
   )
 }
 
-function AudioPlayer({ src, onEnded }: { src: string | null; onEnded?: () => void }) {
+function AudioPlayer({ src, onEnded, audioRef }: {
+  src: string | null
+  onEnded?: () => void
+  audioRef?: React.RefObject<HTMLAudioElement | null>
+}) {
   const [state, setState] = useState<AudioPlayerState>({
     playing: false,
     progress: 0,
     duration: 0,
     src: null,
   })
-  const audioRef = useRef<HTMLAudioElement>(null)
+  const internalRef = useRef<HTMLAudioElement>(null)
+  const ref = audioRef ?? internalRef
 
   useEffect(() => {
-    if (!src || !audioRef.current) return
+    if (!src || !ref.current) return
     setState(prev => ({ ...prev, src, playing: true, progress: 0 }))
-    audioRef.current.play().catch(() => {
+    ref.current.play().catch(() => {
       // Autoplay may be blocked by the browser; the play button still works.
       setState(prev => ({ ...prev, playing: false }))
     })
   }, [src])
 
   const togglePlay = () => {
-    if (!audioRef.current) return
+    if (!ref.current) return
     if (state.playing) {
-      audioRef.current.pause()
+      ref.current.pause()
       setState(prev => ({ ...prev, playing: false }))
     } else {
-      audioRef.current.play()
+      ref.current.play()
       setState(prev => ({ ...prev, playing: true }))
     }
   }
 
   const handleTimeUpdate = () => {
-    if (!audioRef.current) return
+    if (!ref.current) return
     setState(prev => ({
       ...prev,
-      progress: (audioRef.current!.currentTime / audioRef.current!.duration) * 100 || 0,
-      duration: audioRef.current!.duration || 0,
+      progress: (ref.current!.currentTime / ref.current!.duration) * 100 || 0,
+      duration: ref.current!.duration || 0,
     }))
   }
 
@@ -170,12 +175,12 @@ function AudioPlayer({ src, onEnded }: { src: string | null; onEnded?: () => voi
   return (
     <div className="space-y-2">
       <audio
-        ref={audioRef}
+        ref={ref}
         src={state.src}
         crossOrigin="anonymous"
         onTimeUpdate={handleTimeUpdate}
         onEnded={handleEnded}
-        onLoadedMetadata={() => setState(prev => ({ ...prev, duration: audioRef.current?.duration || 0 }))}
+        onLoadedMetadata={() => setState(prev => ({ ...prev, duration: ref.current?.duration || 0 }))}
         onError={() => {
           setState(prev => ({ ...prev, playing: false }))
         }}
@@ -207,6 +212,7 @@ function SynthesisTab({ voices, defaultVoice }: { voices: Voice[]; defaultVoice:
   const [format, setFormat] = useState('wav')
   const [audioSrc, setAudioSrc] = useState<string | null>(null)
   const [duration, setDuration] = useState<number | null>(null)
+  const audioRef = useRef<HTMLAudioElement>(null)
 
   const synthesizeMutation = useMutation({
     mutationFn: synthesize,
@@ -340,13 +346,17 @@ function SynthesisTab({ voices, defaultVoice }: { voices: Voice[]; defaultVoice:
               <span className="font-medium">Generated Audio</span>
               {duration && <span className="text-xs text-muted-foreground">{duration.toFixed(1)}s</span>}
             </div>
-            <AudioPlayer src={audioSrc} />
+            <AudioPlayer src={audioSrc} audioRef={audioRef} />
             <div className="flex gap-2">
               <Button variant="outline" asChild>
                 <a href={audioSrc} download={`tts-${voice}.${format}`}>
                   <Download className="mr-2 h-4 w-4" />
                   Download
                 </a>
+              </Button>
+              <Button variant="default" onClick={() => audioRef.current?.play()}>
+                <Play className="mr-2 h-4 w-4" />
+                Play
               </Button>
               <Button variant="outline" onClick={() => setAudioSrc(null)}>
                 Clear
