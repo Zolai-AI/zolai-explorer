@@ -73,7 +73,7 @@ import type {
 import { formatCount, formatScore, isNonEmptyArray, isNonEmptyRecord, percent } from '../lib/format'
 import { DEFAULT_WORD_TAB, pathOf, wordPanelFromSearch, wordSearch } from '../lib/routes'
 
-const SUGGESTIONS = ['pasian', 'gam', 'tapa', 'topa', 'thupha', 'kumpipa', 'keituh', 'nung']
+const SUGGESTIONS = ['pasian', 'gam', 'tapa', 'topa', 'thupha', 'kumpipa', 'kituh', 'nung']
 
 /**
  * Client page sizes for the sub-resource tables. These are deliberately the
