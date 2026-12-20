@@ -11,6 +11,7 @@ import {
   WORD_SUB_RESOURCES,
   coerceWordLimit,
   defaultWordLimit,
+  extractHeadwords,
   wordKey,
   wordLimitChoices,
 } from './api'
@@ -142,5 +143,26 @@ describe('a tab default is always an offerable page size', () => {
 
   it('keeps the shared word-page default inside the shared choices', () => {
     expect(WORD_LIMIT_CHOICES).toContain(DEFAULT_WORD_LIMIT)
+  })
+})
+
+describe('extractHeadwords — unique, sorted headwords from fillAllWords', () => {
+  it('deduplicates, trims, and sorts the headwords', () => {
+    expect(
+      extractHeadwords({
+        words_processed: 5,
+        results: [
+          { word: '  Pasian ', stem: '', prefix: '', suffix: '', root: '', pos: '', morphemes: [], meaning: '', particle: '' },
+          { word: 'nung', stem: '', prefix: '', suffix: '', root: '', pos: '', morphemes: [], meaning: '', particle: '' },
+          { word: 'Pasian', stem: '', prefix: '', suffix: '', root: '', pos: '', morphemes: [], meaning: '', particle: '' },
+          { word: '', stem: '', prefix: '', suffix: '', root: '', pos: '', morphemes: [], meaning: '', particle: '' },
+          { word: null as unknown as string, stem: '', prefix: '', suffix: '', root: '', pos: '', morphemes: [], meaning: '', particle: '' },
+        ],
+      }),
+    ).toEqual(['nung', 'Pasian'])
+  })
+
+  it('returns an empty list for no results', () => {
+    expect(extractHeadwords({ words_processed: 0, results: [] })).toEqual([])
   })
 })
