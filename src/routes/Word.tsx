@@ -44,6 +44,7 @@ import { Notice } from '../components/Notice'
 import { Metric } from '../components/StatTile'
 import { RawJson } from '../components/RawJson'
 import { SkeletonCard } from '../components/Skeleton'
+import { WordList } from '../components/WordList'
 import { DataTable, type Column } from '../components/DataTable'
 import { rowsSummary } from '../lib/datatable'
 import { dedupeTags } from '../lib/tags'
@@ -73,7 +74,7 @@ import type {
 import { formatCount, formatScore, isNonEmptyArray, isNonEmptyRecord, percent } from '../lib/format'
 import { DEFAULT_WORD_TAB, pathOf, wordPanelFromSearch, wordSearch } from '../lib/routes'
 
-const SUGGESTIONS = ['pasian', 'gam', 'tapa', 'topa', 'thupha', 'kumpipa', 'keituh', 'nung']
+const SUGGESTIONS = ['pasian', 'gam', 'tapa', 'topa', 'thupha', 'kumpipa', 'kituh', 'nung']
 
 /**
  * Client page sizes for the sub-resource tables. These are deliberately the
@@ -346,6 +347,8 @@ export function Word() {
           ))}
         </div>
       </header>
+
+      <WordList />
 
       {!word ? (
         <Empty title="Pick a word to begin" hint="Try pasian (God), gam (earth) or topa (Lord)." />

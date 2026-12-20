@@ -5,18 +5,24 @@
  * `src/features/ipa/api`). No credential required.
  */
 
-import { useState } from 'react'
-import { BookOpen, Mic, Speaker, RefreshCw, Zap } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { BookOpen, Mic, Speaker, RefreshCw, Zap, Volume2, ChevronDown, ChevronRight } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   useIPAToZolai,
   useZolaiToIPA,
   useIPARoundTrip,
   useIPAHealth,
+  useConsonantMap,
+  useVowelMap,
+  useToneMap,
   type IPAToZolaiRequest,
   type ZolaiToIPARequest,
   type RoundTripRequest,
+  type IPAMap,
 } from '../features/ipa/api'
+import { useWordSpeak } from '../features/word/api'
+import { API_ORIGIN } from '../lib/api'
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { Button } from '../components/ui/button'
 import { Textarea } from '../components/ui/textarea'
@@ -39,6 +45,10 @@ export function IPA() {
   const ipaToZolai = useIPAToZolai()
   const zolaiToIpa = useZolaiToIPA()
   const roundTrip = useIPARoundTrip()
+  const speakWord = useWordSpeak()
+  const [audioSrc, setAudioSrc] = useState<string | null>(null)
+  const [isSpeaking, setIsSpeaking] = useState(false)
+  const audioRef = useRef<HTMLAudioElement>(null)
   const [direction, setDirection] = useState<Direction>('ipa-to-zolai')
   const [input, setInput] = useState('')
   const [output, setOutput] = useState('')
@@ -51,6 +61,45 @@ export function IPA() {
   const [pending, setPending] = useState(false)
 
   const online = health?.status === 'ok' && !healthLoading
+
+  // Mapping tables fetched live from the IPA bridge so they stop showing "—".
+  const consonants = useConsonantMap()
+  const vowels = useVowelMap()
+  const tones = useToneMap()
+  const mapsLoading = consonants.isPending || vowels.isPending || tones.isPending
+  const mapsError = consonants.isError || vowels.isError || tones.isError
+  const consonantCount = consonants.data ? Object.keys(consonants.data).length : null
+  const vowelCount = vowels.data ? Object.keys(vowels.data).length : null
+  const toneCount = tones.data ? Object.keys(tones.data).length : null
+
+  const speakText = direction === 'ipa-to-zolai' ? output : input
+
+  const handleSpeak = async () => {
+    if (!speakText.trim()) return
+    setIsSpeaking(true)
+    try {
+      const result = await speakWord.mutateAsync({
+        text: speakText,
+        voice: 'zolai-default',
+        language: 'ctd',
+        speed: 1.0,
+        format: 'wav',
+      })
+      if (result.success && result.audio_url) {
+        const src = API_ORIGIN ? `${API_ORIGIN}${result.audio_url}` : result.audio_url
+        setAudioSrc(src)
+        audioRef.current?.play().catch(() => {
+          setIsSpeaking(false)
+        })
+      } else {
+        setIsSpeaking(false)
+      }
+    } catch {
+      setIsSpeaking(false)
+    } finally {
+      setIsSpeaking(false)
+    }
+  }
 
   const handleConvert = async () => {
     const value = input.trim()
@@ -203,16 +252,36 @@ export function IPA() {
               <div className="flex items-end gap-2">
                 <Label htmlFor="ipa-output">Output</Label>
                 {output && (
-                  <Button
-                    onClick={() => {
-                      navigator.clipboard.writeText(output)
-                      toast('Copied to clipboard')
-                    }}
-                    variant="outline"
-                    size="sm"
-                  >
-                    Copy
-                  </Button>
+                  <>
+                    <Button
+                      onClick={() => {
+                        navigator.clipboard.writeText(output)
+                        toast('Copied to clipboard')
+                      }}
+                      variant="outline"
+                      size="sm"
+                    >
+                      Copy
+                    </Button>
+                    <Button
+                      onClick={handleSpeak}
+                      disabled={!online || isSpeaking || speakWord.isPending || !speakText.trim()}
+                      variant="outline"
+                      size="sm"
+                    >
+                      {isSpeaking || speakWord.isPending ? (
+                        <>
+                          <Volume2 className="mr-1 size-3.5 animate-pulse" />
+                          Speaking…
+                        </>
+                      ) : (
+                        <>
+                          <Volume2 className="mr-1 size-3.5" />
+                          Speak
+                        </>
+                      )}
+                    </Button>
+                  </>
                 )}
               </div>
               <Textarea
@@ -227,6 +296,19 @@ export function IPA() {
                 <p className="text-xs text-muted-foreground">
                   Unmapped segments: {unmapped.join(', ')}
                 </p>
+              )}
+              {audioSrc && (
+                <div className="flex items-center gap-2 mt-1">
+                  <Volume2 className="size-4 text-primary" />
+                  <audio
+                    ref={audioRef}
+                    src={audioSrc}
+                    crossOrigin="anonymous"
+                    className="hidden"
+                    onError={() => setIsSpeaking(false)}
+                  />
+                  <span className="text-xs text-muted-foreground">Speaking “{speakText}”</span>
+                </div>
               )}
             </div>
           </div>
@@ -283,17 +365,107 @@ export function IPA() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <StatGrid>
-            <Metric label="Consonants" value="—" />
-            <Metric label="Vowels" value="—" />
-            <Metric label="Tones" value="—" />
+          <StatGrid columns={3}>
+            <Metric
+              label="Consonants"
+              value={mapsLoading ? null : consonantCount}
+              hint={mapsLoading ? 'Loading…' : 'consonant symbols'}
+            />
+            <Metric
+              label="Vowels"
+              value={mapsLoading ? null : vowelCount}
+              hint={mapsLoading ? 'Loading…' : 'vowel symbols'}
+            />
+            <Metric
+              label="Tones"
+              value={mapsLoading ? null : toneCount}
+              hint={mapsLoading ? 'Loading…' : 'tone numbers'}
+            />
           </StatGrid>
-          <p className="text-xs text-muted-foreground mt-2">
-            Mapping tables are served by the IPA bridge. Enable the data rows
-            below to inspect the active conversion tables.
-          </p>
+
+          {mapsError && (
+            <Alert variant="destructive" className="mt-3">
+              <AlertTitle>Mapping tables unavailable</AlertTitle>
+              <AlertDescription>
+                The IPA bridge mapping tables did not load. Check that zolai-core
+                is running and reachable at the configured API origin.
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {!mapsLoading && !mapsError && (
+            <>
+              <p className="text-xs text-muted-foreground mt-3 mb-1">
+                Mapping tables served by the IPA bridge. Inspect the active
+                conversion tables below.
+              </p>
+              <MappingTable title="Consonants" map={consonants.data ?? {}} />
+              <MappingTable title="Vowels" map={vowels.data ?? {}} />
+              <MappingTable title="Tones" map={tones.data ?? {}} />
+            </>
+          )}
         </CardContent>
       </Card>
     </div>
+  )
+}
+
+/** One mapping table: IPA symbol → Zolai orthography, searchable/filterable. */
+function MappingTable({
+  title,
+  map,
+}: {
+  title: string
+  map: IPAMap
+}) {
+  const [open, setOpen] = useState(false)
+  const entries = Object.entries(map).sort(([a], [b]) => a.localeCompare(b))
+  const rows = entries.map(([ipa, zolai]) => ({
+    ipa,
+    zolai,
+  }))
+
+  return (
+    <section className="mt-2">
+      <Button
+        onClick={() => setOpen((o) => !o)}
+        variant="ghost"
+        size="sm"
+        className="w-full text-left font-medium text-sm"
+      >
+        {open ? <ChevronDown className="mr-2 size-4" /> : <ChevronRight className="mr-2 size-4" />}
+        {title} ({entries.length})
+      </Button>
+      {open && (
+        <div className="mt-2 space-y-1">
+          {rows.length === 0 ? (
+            <p className="text-xs text-muted-foreground italic">No entries.</p>
+          ) : (
+            <div className="overflow-x-auto border rounded bg-muted/50">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr>
+                    <th className="text-left pb-1 text-xs text-muted-foreground uppercase font-medium w-1/3">
+                      IPA
+                    </th>
+                    <th className="text-left pb-1 text-xs text-muted-foreground uppercase font-medium">
+                      Zolai
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map(({ ipa, zolai }) => (
+                    <tr key={`${ipa}→${zolai}`} className="border-b border-border/50">
+                      <td className="py-1 font-mono">{ipa}</td>
+                      <td className="py-1">{zolai}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+    </section>
   )
 }

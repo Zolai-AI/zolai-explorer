@@ -201,6 +201,33 @@ export function useFillAllWords() {
   })
 }
 
+/**
+ * Read hook: every distinct dictionary headword, backed by `POST /word/fill-all`.
+ * The morphology result carries one `word` per distinct word, so this is the
+ * cheapest single source of the full headword list. Results are cached by
+ * react-query (10 min stale) so the analyzer runs once per session rather than
+ * on every navigation.
+ */
+export function useWordList(options: { staleTimeMs?: number } = {}) {
+  return useQuery({
+    queryKey: ['word', 'all'],
+    queryFn: async () => {
+      const response = await fillAllWords()
+      return extractHeadwords(response)
+    },
+    staleTime: options.staleTimeMs ?? 10 * 60_000,
+    gcTime: 30 * 60_000,
+  })
+}
+
+/** Extract unique, sorted headwords from a `fillAllWords` response. Pure. */
+export function extractHeadwords(response: FillAllWordsResponse): string[] {
+  const words = (response.results ?? [])
+    .map((m) => String(m.word ?? '').trim())
+    .filter((w) => w.length > 0)
+  return [...new Set(words)].sort((a, b) => a.localeCompare(b))
+}
+
 /** Payload for speaking a single word via TTS. */
 export type SpeakWordInput = {
   text: string

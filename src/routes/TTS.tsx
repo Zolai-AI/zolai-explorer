@@ -14,6 +14,7 @@ import { Textarea } from '../components/ui/textarea'
 import { Label } from '../components/ui/label'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs'
 import { toast } from 'sonner'
+import { Alert, AlertDescription, AlertTitle } from '../components/ui/alert'
 
 // ===== Types =====
 
@@ -203,7 +204,7 @@ function AudioPlayer({ src, onEnded, audioRef }: {
   )
 }
 
-function SynthesisTab({ voices, defaultVoice }: { voices: Voice[]; defaultVoice: string }) {
+function SynthesisTab({ voices, defaultVoice, online }: { voices: Voice[]; defaultVoice: string; online: boolean }) {
   
   const [text, setText] = useState('')
   const [voice, setVoice] = useState(defaultVoice)
@@ -212,11 +213,13 @@ function SynthesisTab({ voices, defaultVoice }: { voices: Voice[]; defaultVoice:
   const [format, setFormat] = useState('wav')
   const [audioSrc, setAudioSrc] = useState<string | null>(null)
   const [duration, setDuration] = useState<number | null>(null)
+  const [lastError, setLastError] = useState<string | null>(null)
   const audioRef = useRef<HTMLAudioElement>(null)
 
   const synthesizeMutation = useMutation({
     mutationFn: synthesize,
     onSuccess: (data) => {
+      setLastError(null)
       if (data.success && data.audio_url) {
         // The backend returns a path like /api/v1/tts/audio/....wav. Studio runs
         // on a different origin than the API, so absolutify it against the API
@@ -226,13 +229,20 @@ function SynthesisTab({ voices, defaultVoice }: { voices: Voice[]; defaultVoice:
         setDuration(data.duration_seconds ?? null)
         toast('Synthesis complete', { description: `Generated ${data.duration_seconds?.toFixed(1)}s of audio` })
       } else {
+        setLastError(data.error ?? 'Synthesis returned no audio.')
         toast.error('Synthesis failed', { description: data.error ?? 'Unknown error' })
       }
     },
     onError: (error: Error) => {
+      setLastError(error.message)
       toast.error('Synthesis failed', { description: error.message })
     },
   })
+
+  const handleRetry = () => {
+    setLastError(null)
+    synthesizeMutation.mutate({ text, voice, language, speed, format })
+  }
 
   const handleSynthesize = () => {
     if (!text.trim()) {
@@ -322,7 +332,7 @@ function SynthesisTab({ voices, defaultVoice }: { voices: Voice[]; defaultVoice:
 
         <Button
           onClick={handleSynthesize}
-          disabled={synthesizeMutation.isPending || !text.trim()}
+          disabled={synthesizeMutation.isPending || !text.trim() || !online}
           className="w-full"
           size="lg"
         >
@@ -338,6 +348,18 @@ function SynthesisTab({ voices, defaultVoice }: { voices: Voice[]; defaultVoice:
             </>
           )}
         </Button>
+
+        {lastError && (
+          <Alert variant="destructive" className="mt-3">
+            <AlertTitle>Synthesis failed</AlertTitle>
+            <AlertDescription>
+              {lastError} Check your API key and try again, or switch voices.
+            </AlertDescription>
+            <Button onClick={handleRetry} size="sm">
+              Try again
+            </Button>
+          </Alert>
+        )}
 
         {audioSrc && (
           <div className="space-y-2 border-t pt-4">
@@ -472,6 +494,7 @@ export function TTS() {
   const voices = FALLBACK_VOICES
   const defaultVoice = FALLBACK_VOICES.find((v) => v.is_default)?.id ?? FALLBACK_VOICES[0].id
   const status = statusData ?? { status: 'unknown', engine: 'unknown', available_voices: 0, gpu_available: false, supported_languages: [], supported_formats: [] }
+  const online = status.status === 'ok'
 
   return (
     <div className="space-y-6">
@@ -495,7 +518,7 @@ export function TTS() {
         </TabsList>
 
         <TabsContent value="synthesize">
-          <SynthesisTab voices={voices} defaultVoice={defaultVoice} />
+          <SynthesisTab voices={voices} defaultVoice={defaultVoice} online={online} />
         </TabsContent>
 
         <TabsContent value="voices">
