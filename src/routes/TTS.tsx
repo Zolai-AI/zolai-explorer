@@ -5,8 +5,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { Play, Pause, Download, Mic, Loader2, Settings, Speaker } from 'lucide-react'
-import { apiGet, apiPost, API_ORIGIN } from '../lib/api'
+import { apiGet, isApiError, API_ORIGIN } from '../lib/api'
 import { endpointPath } from '../lib/endpoints'
+import {
+  synthesizeSpeech,
+  useTtsVoices,
+  type SynthesisRequest,
+} from '../features/tts/api'
 import { Button } from '../components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select'
@@ -49,23 +54,6 @@ interface TTSStatus {
   supported_formats: string[]
 }
 
-interface SynthesisRequest {
-  text: string
-  voice: string
-  language: string
-  speed: number
-  format: string
-}
-
-interface SynthesisResponse {
-  success: boolean
-  audio_url?: string
-  duration_seconds?: number
-  voice: string
-  language: string
-  error?: string
-}
-
 interface AudioPlayerState {
   playing: boolean
   progress: number
@@ -77,11 +65,6 @@ interface AudioPlayerState {
 
 async function fetchStatus(): Promise<TTSStatus> {
   const res = await apiGet<TTSStatus>(endpointPath('tts.health'))
-  return res
-}
-
-async function synthesize(request: SynthesisRequest): Promise<SynthesisResponse> {
-  const res = await apiPost<SynthesisResponse>(endpointPath('tts.synthesize'), request)
   return res
 }
 
@@ -217,7 +200,7 @@ function SynthesisTab({ voices, defaultVoice, online }: { voices: Voice[]; defau
   const audioRef = useRef<HTMLAudioElement>(null)
 
   const synthesizeMutation = useMutation({
-    mutationFn: synthesize,
+    mutationFn: (req: SynthesisRequest) => synthesizeSpeech(req),
     onSuccess: (data) => {
       setLastError(null)
       if (data.success && data.audio_url) {
@@ -234,7 +217,14 @@ function SynthesisTab({ voices, defaultVoice, online }: { voices: Voice[]; defau
       }
     },
     onError: (error: Error) => {
-      setLastError(error.message)
+      // Synthesis runs on CPU and can outlast the request window; say so
+      // plainly instead of pointing at credentials (the endpoint is public).
+      const timedOut = isApiError(error) && error.kind === 'timeout'
+      setLastError(
+        timedOut
+          ? 'Synthesis did not finish in time (85s window). Long text takes minutes on CPU — try a shorter passage, or retry once to warm the model.'
+          : error.message,
+      )
       toast.error('Synthesis failed', { description: error.message })
     },
   })
@@ -286,6 +276,14 @@ function SynthesisTab({ voices, defaultVoice, online }: { voices: Voice[]; defau
             className="resize-y"
           />
           <p className="text-xs text-muted-foreground">{text.length}/5000 characters</p>
+          {text.trim().length > 400 && (
+            <p className="text-xs text-amber-600 dark:text-amber-500">
+              Long text is synthesized on the CPU and takes proportionally
+              longer (a measured 1,500 characters took ~3 minutes). Requests
+              beyond the server&apos;s ~90-second window fail; for long
+              passages, synthesize sentence by sentence.
+            </p>
+          )}
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -339,7 +337,7 @@ function SynthesisTab({ voices, defaultVoice, online }: { voices: Voice[]; defau
           {synthesizeMutation.isPending ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Synthesizing...
+              Synthesizing... (long text can take minutes)
             </>
           ) : (
             <>
@@ -353,7 +351,7 @@ function SynthesisTab({ voices, defaultVoice, online }: { voices: Voice[]; defau
           <Alert variant="destructive" className="mt-3">
             <AlertTitle>Synthesis failed</AlertTitle>
             <AlertDescription>
-              {lastError} Check your API key and try again, or switch voices.
+              {lastError} Try again, shorten the text, or switch voices.
             </AlertDescription>
             <Button onClick={handleRetry} size="sm">
               Try again
@@ -391,6 +389,40 @@ function SynthesisTab({ voices, defaultVoice, online }: { voices: Voice[]; defau
   )
 }
 
+/**
+ * Honest registry status for the Voices tab. The full registry
+ * (GET /tts/voices) is member-gated, so an anonymous visitor gets a 401 —
+ * say that plainly instead of presenting the built-in list as everything.
+ */
+function RegistryStatus() {
+  const { data, isLoading, error } = useTtsVoices()
+  if (isLoading) {
+    return (
+      <p className="text-sm text-muted-foreground" role="status">
+        Checking the voice registry…
+      </p>
+    )
+  }
+  if (error) {
+    const gated = isApiError(error) && error.status === 401
+    return (
+      <p className="text-sm text-muted-foreground">
+        {gated
+          ? 'The full voice registry is member-gated: sign in with an API key to list it. Synthesis uses the built-in MMS-TTS voices below, which need no credential.'
+          : 'Voice registry unreachable right now. Synthesis uses the built-in MMS-TTS voices below.'}
+      </p>
+    )
+  }
+  if (!data) return null
+  const providers = [...new Set(data.voices.map((v) => v.provider))].sort().join(', ')
+  return (
+    <p className="text-sm text-muted-foreground">
+      Voice registry: {data.count} voice{data.count === 1 ? '' : 's'}
+      {providers ? ` (${providers})` : ''}. The built-in MMS-TTS voices below are what synthesis uses.
+    </p>
+  )
+}
+
 function VoicesTab({ voices }: { voices: Voice[] }) {
   return (
     <Card>
@@ -400,7 +432,8 @@ function VoicesTab({ voices }: { voices: Voice[] }) {
           Available Voices
         </CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="space-y-4">
+        <RegistryStatus />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {voices.map((voice) => (
             <Card key={voice.id} className={voice.is_default ? 'ring-2 ring-primary' : ''}>

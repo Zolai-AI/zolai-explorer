@@ -15,7 +15,8 @@ import {
   Volume2,
   Play,
 } from 'lucide-react'
-import { API_ORIGIN } from '../lib/api'
+import { API_ORIGIN, isApiError } from '../lib/api'
+import { toast } from 'sonner'
 import {
   DEFAULT_WORD_LIMIT,
   SUB_RESOURCE_ENDPOINT,
@@ -187,9 +188,21 @@ export function Word() {
         })
       } else {
         setIsSpeaking(false)
+        toast.error('Speak failed', {
+          description: result.error ?? 'The API returned no audio for this word.',
+        })
       }
-    } catch {
+    } catch (err) {
+      // Speak used to fail silently here; say what went wrong instead.
       setIsSpeaking(false)
+      toast.error('Speak failed', {
+        description:
+          isApiError(err) && err.kind === 'timeout'
+            ? 'Synthesis did not finish in time. The voice model may still be loading — try again in a moment.'
+            : err instanceof Error
+              ? err.message
+              : 'Synthesis request failed.',
+      })
     } finally {
       setIsSpeaking(false)
     }

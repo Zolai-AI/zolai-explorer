@@ -6,12 +6,14 @@ import {
   EVIDENCE_LIMIT_CHOICES,
   LIMITED_WORD_SUB_RESOURCES,
   RELATED_LIMIT_CHOICES,
+  SPEAK_TIMEOUT_MS,
   SUB_RESOURCE_ENDPOINT,
   WORD_LIMIT_CHOICES,
   WORD_SUB_RESOURCES,
   coerceWordLimit,
   defaultWordLimit,
   extractHeadwords,
+  speakWord,
   wordKey,
   wordLimitChoices,
 } from './api'
@@ -164,5 +166,72 @@ describe('extractHeadwords — unique, sorted headwords from fillAllWords', () =
 
   it('returns an empty list for no results', () => {
     expect(extractHeadwords({ words_processed: 0, results: [] })).toEqual([])
+  })
+})
+
+describe('speakWord — POST /tts/synthesize transport', () => {
+  it('POSTs the word with the default voice and language', async () => {
+    fetchMock.mockImplementation(async () =>
+      json({
+        success: true,
+        audio_url: '/api/v1/tts/audio/tts-w.wav',
+        duration_seconds: 1.2,
+        voice: 'zolai-default',
+        language: 'ctd',
+      }),
+    )
+
+    const res = await speakWord({ text: 'pasian' })
+
+    const [url, init] = fetchMock.mock.calls.at(-1) as [string, RequestInit]
+    expect(url).toBe('/api/v1/tts/synthesize')
+    expect(init.method).toBe('POST')
+    expect(JSON.parse(init.body as string)).toMatchObject({
+      text: 'pasian',
+      voice: 'zolai-default',
+      language: 'ctd',
+      speed: 1.0,
+      format: 'wav',
+    })
+    expect(res.success).toBe(true)
+  })
+
+  it('keeps the request alive past the old 15s default (85s window)', async () => {
+    vi.useFakeTimers()
+    try {
+      let failure: unknown = null
+      let settled = false
+      fetchMock.mockImplementation(
+        async (_url: string, init: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            // Mimic a cold/slow CPU model load: only the timeout aborts it.
+            init.signal?.addEventListener('abort', () => {
+              reject(new DOMException('The operation was aborted.', 'AbortError'))
+            })
+          }),
+      )
+
+      speakWord({ text: 'pasian' }).then(
+        () => {
+          settled = true
+        },
+        (err: unknown) => {
+          failure = err
+          settled = true
+        },
+      )
+
+      // The old 15s default would have aborted here; the request must still
+      // be pending 20s in.
+      await vi.advanceTimersByTimeAsync(20_000)
+      expect(settled).toBe(false)
+
+      // Past the speak window it must fail with an honest timeout, not hang.
+      await vi.advanceTimersByTimeAsync(SPEAK_TIMEOUT_MS)
+      expect(settled).toBe(true)
+      expect(failure).toMatchObject({ kind: 'timeout' })
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
