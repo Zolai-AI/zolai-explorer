@@ -864,6 +864,29 @@ export const TtsGenerationListSchema = z.object({
 })
 export type TtsGenerationList = z.infer<typeof TtsGenerationListSchema>
 
+/* ------------------------------------------------------------------ stt */
+
+/** One supported STT language from GET /api/v1/stt/languages. */
+export const SttLanguageSchema = z.object({
+  code: str,
+  name: str,
+})
+export type SttLanguage = z.infer<typeof SttLanguageSchema>
+
+export const SttLanguagesSchema = z.object({
+  languages: z.array(SttLanguageSchema).catch([]),
+})
+export type SttLanguages = z.infer<typeof SttLanguagesSchema>
+
+/** POST /api/v1/stt/transcribe response. */
+export const SttTranscribeSchema = z.object({
+  text: str,
+  language: str,
+  confidence: nullableNum,
+  duration_seconds: nullableNum,
+})
+export type SttTranscribe = z.infer<typeof SttTranscribeSchema>
+
 /* ------------------------------------------------------------------ agent */
 
 /** One run phase (`research` / `build` / `review` / `shipped`). */

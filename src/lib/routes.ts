@@ -292,6 +292,16 @@ export const ROUTES = [
     nav: true,
   },
   {
+    id: 'stt',
+    path: '/stt',
+    label: 'STT',
+    description: 'Speech-to-text transcription studio',
+    minRole: 'anonymous',
+    icon: 'mic',
+    keywords: 'stt speech-to-text transcription voice audio zolai',
+    nav: true,
+  },
+  {
     id: 'ipa',
     path: '/ipa',
     label: 'IPA Bridge',

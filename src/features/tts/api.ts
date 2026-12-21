@@ -11,14 +11,18 @@
  * states when the registry is empty or unreachable.
  */
 
-import { useQuery } from '@tanstack/react-query'
-import { apiGet } from '../../lib/api'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { apiGet, apiPost } from '../../lib/api'
 import { clampLimit, endpointPath } from '../../lib/endpoints'
 import {
+  SttLanguagesSchema,
+  SttTranscribeSchema,
   TtsGenerationListSchema,
   TtsVoiceListSchema,
   TtsVoiceSchema,
   parseOrThrow,
+  type SttLanguages,
+  type SttTranscribe,
   type TtsGenerationList,
   type TtsVoice,
   type TtsVoiceList,
@@ -88,5 +92,44 @@ export function useTtsGenerations(batchId: string | undefined, limit: number | u
     queryKey: [...GENERATIONS_KEY, batchId, limit],
     queryFn: ({ signal }) => fetchTtsGenerations({ batch_id: batchId, limit }, signal),
     enabled: limit !== undefined,
+  })
+}
+
+/* ------------------------------------------------------------------ stt */
+
+const STT_LANGUAGES_KEY = ['stt', 'languages'] as const
+
+/** `GET /api/v1/stt/languages` — supported STT languages. */
+export async function fetchSttLanguages(signal?: AbortSignal): Promise<SttLanguages> {
+  return parseOrThrow(
+    SttLanguagesSchema,
+    await apiGet<unknown>(endpointPath('stt.languages'), { signal }),
+    'stt languages',
+  )
+}
+
+export function useSttLanguages() {
+  return useQuery({
+    queryKey: STT_LANGUAGES_KEY,
+    queryFn: ({ signal }) => fetchSttLanguages(signal),
+  })
+}
+
+/** `POST /api/v1/stt/transcribe` — transcribe audio to Zolai text. */
+export async function fetchSttTranscribe(
+  body: { audio_url?: string; language?: string },
+  signal?: AbortSignal,
+): Promise<SttTranscribe> {
+  return parseOrThrow(
+    SttTranscribeSchema,
+    await apiPost<SttTranscribe>(endpointPath('stt.transcribe'), body, { signal }),
+    'stt transcribe',
+  )
+}
+
+export function useSttTranscribe() {
+  return useMutation({
+    mutationFn: (body: { audio_url?: string; language?: string }) =>
+      fetchSttTranscribe(body),
   })
 }

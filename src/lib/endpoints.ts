@@ -37,6 +37,7 @@ export type EndpointArea =
   | 'learning'
   | 'knowledge'
   | 'tts'
+  | 'stt'
   | 'admin'
   | 'roles'
   | 'notifications'
@@ -1076,6 +1077,29 @@ export const ENDPOINTS: readonly EndpointSpec[] = [
     limit: 'none',
     note: 'One registry voice by voice_key — 404 for unknown keys. Plain scalars only, no secrets.',
   },
+  // ─── STT (speech-to-text) ────────────────────────────────────────────
+  {
+    id: 'stt.languages',
+    method: 'GET',
+    template: '/stt/languages',
+    area: 'stt',
+    scope: '',
+    limitDefault: null,
+    limitMax: null,
+    limit: 'none',
+    note: 'Public: list supported STT languages (ctd, en, my).',
+  },
+  {
+    id: 'stt.transcribe',
+    method: 'POST',
+    template: '/stt/transcribe',
+    area: 'stt',
+    scope: '',
+    limitDefault: null,
+    limitMax: null,
+    limit: 'none',
+    note: 'Public: transcribe audio to Zolai text via the zolai-STT integration.',
+  },
   // ─── Dictionary (public read, admin write) ──────────────────────────
   {
     id: 'dictionary.search',
@@ -1389,6 +1413,7 @@ export const AREA_LABELS: Record<EndpointArea, string> = {
   sentences: 'Sentences',
   gemini: 'Gemini',
   tts: 'TTS',
+  stt: 'STT',
   admin: 'Admin (role-gated)',
   roles: 'Roles & requests',
   notifications: 'Notifications',

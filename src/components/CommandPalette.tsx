@@ -90,6 +90,7 @@ const ROUTE_ICONS: Record<string, LucideIcon> = {
   'nav-admin': ShieldCheck,
   'nav-requests': ShieldCheck,
   'nav-tts': Mic,
+  'nav-stt': Mic,
   'nav-ipa': AudioLines,
   'nav-telegram': Bot,
 }

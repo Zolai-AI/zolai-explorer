@@ -171,6 +171,8 @@ used, or if this table drifts.
 | GET | `/api/v1/ipa/maps/consonants` | public | — |
 | GET | `/api/v1/ipa/maps/vowels` | public | — |
 | GET | `/api/v1/ipa/maps/tones` | public | — |
+| GET | `/api/v1/stt/languages` | public | — |
+| POST | `/api/v1/stt/transcribe` | public | — |
 | GET | `/api/v1/search` | public | query, 1–100 (default 20) |
 | POST | `/api/v1/search` | `dataset:read` | body |
 | POST | `/api/v1/rag` | `rag:read` | body |
