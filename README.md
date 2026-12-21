@@ -150,6 +150,12 @@ used, or if this table drifts.
 | GET | `/api/v1/word/{word}/related` | `dataset:read` | query, 1–50 (default 12) |
 | GET | `/api/v1/word/{word}/morphology` | `dataset:read` | — |
 | POST | `/api/v1/word/fill-all` | `dataset:write` | — |
+| GET | `/api/v1/dictionary/search` | public | query, 1–100 (default 20) |
+| GET | `/api/v1/dictionary/word/{word}` | public | — |
+| GET | `/api/v1/dictionary/list` | public | query, 1–100 (default 20) |
+| POST | `/api/v1/dictionary/add` | admin role | — |
+| PUT | `/api/v1/dictionary/{id}` | admin role | — |
+| DELETE | `/api/v1/dictionary/{id}` | admin role | — |
 | POST | `/api/v1/analyze/sentence` | `rag:read` | — |
 | POST | `/api/v1/analyze/paragraph` | `rag:read` | — |
 | POST | `/api/v1/linguistics/pos` | `pos:read` | — |
@@ -165,8 +171,11 @@ used, or if this table drifts.
 | GET | `/api/v1/ipa/maps/consonants` | public | — |
 | GET | `/api/v1/ipa/maps/vowels` | public | — |
 | GET | `/api/v1/ipa/maps/tones` | public | — |
+| GET | `/api/v1/search` | public | query, 1–100 (default 20) |
 | POST | `/api/v1/search` | `dataset:read` | body |
 | POST | `/api/v1/rag` | `rag:read` | body |
+| POST | `/api/v1/sentences/check` | public | — |
+| POST | `/api/v1/gemini/generate` | admin role | — |
 | POST | `/api/v1/assistant/chat` | public | — |
 | POST | `/api/v1/admin/assistant/chat` | `agent:run` + admin role | — |
 | POST | `/api/v1/assistant/feedback` | public | — |
@@ -222,6 +231,22 @@ used, or if this table drifts.
 | POST | `/api/v1/role-requests/{request_id}/decision` | `role:manage` + superadmin | — |
 | GET | `/api/v1/audit` | `audit:read` | query, 1–500 (default 50) |
 | PATCH | `/api/v1/review/records/{table}/{row_id}` | `dataset:edit` | — |
+| GET | `/api/v1/admin/pos` | admin role | — |
+| POST | `/api/v1/admin/pos` | admin role | — |
+| PUT | `/api/v1/admin/pos/{tag}` | admin role | — |
+| GET | `/api/v1/admin/dictionary` | admin role | query, 1–500 (default 50) |
+| GET | `/api/v1/admin/dictionary/{id}` | admin role | — |
+| PATCH | `/api/v1/admin/dictionary/{id}` | admin role | — |
+| DELETE | `/api/v1/admin/dictionary/{id}` | admin role | — |
+| GET | `/api/v1/admin/sentences` | admin role | query, 1–500 (default 50) |
+| PATCH | `/api/v1/admin/sentences/{id}` | admin role | — |
+| GET | `/api/v1/admin/meaning-selections` | admin role | query, 1–500 (default 50) |
+| GET | `/api/v1/admin/meaning-feedback` | admin role | query, 1–500 (default 50) |
+| PATCH | `/api/v1/admin/meaning-feedback/{id}` | admin role | — |
+| GET | `/api/v1/admin/pairs` | admin role | query, 1–500 (default 50) |
+| POST | `/api/v1/admin/pairs` | admin role | — |
+| GET | `/api/v1/admin/tables` | admin role | — |
+| GET | `/api/v1/admin/table/{table_name}` | admin role | query, 1–500 (default 50) |
 | GET | `/api/v1/tts/voices/{voice_key}` | member role | — |
 
 There is **no** `page_size` anywhere in the API — `limit` is the only name, and it travels in the

@@ -1,0 +1,175 @@
+/**
+ * Dictionary page — browse and search the Zolai↔English dictionary.
+ *
+ * Reads are public (GET /api/v1/dictionary/*). All lists are paginated
+ * (limit/offset) — no unbounded lists. No mock data; empty states come from
+ * the live API.
+ */
+
+import { useState } from 'react'
+import { List } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
+import { useDictionaryList, useDictionarySearch } from '../features/dictionary/api'
+import { Card } from '../components/Card'
+import { DataTable, type Column } from '../components/DataTable'
+import { Empty } from '../components/Empty'
+import { ErrorState } from '../components/ErrorState'
+import { PageHeader } from '../components/PageHeader'
+import { Skeleton } from '../components/Skeleton'
+import { Button } from '../components/ui/button'
+import { Input } from '../components/ui/input'
+import { Label } from '../components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../components/ui/select'
+import { formatCount } from '../lib/format'
+import { ENDPOINTS_BY_ID, publicPath } from '../lib/endpoints'
+import type { DictionaryEntry } from '../lib/schemas'
+
+const DICTIONARY_PATH = publicPath(ENDPOINTS_BY_ID['dictionary.list'])
+
+export function Dictionary() {
+  const [searchParams] = useSearchParams()
+  const [query, setQuery] = useState(searchParams.get('q') ?? '')
+  const [dir, setDir] = useState<'zo-en' | 'en-zo' | 'both'>(
+    (searchParams.get('dir') as any) ?? 'both',
+  )
+  const [limit, setLimit] = useState(20)
+  const [offset, setOffset] = useState(0)
+
+  const data = query
+    ? useDictionarySearch(query, dir, limit, offset)
+    : useDictionaryList(limit, offset)
+
+  if (data.isError) {
+    return <ErrorState error={data.error} onRetry={() => data.refetch()} />
+  }
+
+  const entries = data.data?.items ?? []
+  const total = data.data?.total ?? 0
+  const hasMore = data.data?.has_more ?? false
+
+  const columns: Column<DictionaryEntry>[] = [
+    { key: 'zolai', header: 'Zolai' , cell: (row) => String(row['zolai'] ?? '')},
+    { key: 'english', header: 'English' , cell: (row) => String(row['english'] ?? '')},
+    { key: 'pos', header: 'POS' , cell: (row) => String(row['pos'] ?? '')},
+    { key: 'review_status', header: 'Review' , cell: (row) => String(row['review_status'] ?? '')},
+  ]
+
+  return (
+    <div className="space-y-4">
+      <PageHeader
+        title="Dictionary"
+        description="Browse and search the Zolai↔English dictionary. All lists paginated."
+        icon={<List className="size-5" aria-hidden />}
+      />
+
+      <Card className="overflow-hidden">
+        <div className="p-4 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-end gap-3">
+            <div className="flex items-center gap-2 min-w-[220px] sm:min-w-auto sm:flex-1">
+              <Label htmlFor="dict-query">Search</Label>
+              <Input
+                id="dict-query"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Zolai headword or English translation"
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <Label htmlFor="dict-dir">Dir</Label>
+              <Select
+                value={dir}
+                onValueChange={(v) => setDir(v as 'zo-en' | 'en-zo' | 'both')}
+              >
+                <SelectTrigger className="w-24">
+                  <SelectValue placeholder={dir} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="both">Both</SelectItem>
+                  <SelectItem value="zo-en">ZO → EN</SelectItem>
+                  <SelectItem value="en-zo">EN → ZO</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <span>{formatCount(total)}</span>
+              <span>entries</span>
+            </div>
+            <Select
+              value={String(limit)}
+              onValueChange={(v) => {
+                setLimit(Number(v))
+                setOffset(0)
+              }}
+            >
+              <SelectTrigger className="w-16">
+                <SelectValue placeholder={String(limit)} />
+              </SelectTrigger>
+              <SelectContent>
+                {[10, 20, 50, 100].map((choice) => (
+                  <SelectItem key={String(choice)} value={String(choice)}>
+                    {String(choice)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+      </Card>
+
+      {data.isPending && entries.length === 0 ? (
+        <div className="space-y-4">
+          <Skeleton className="h-8 w-3/4" />
+          <Skeleton className="h-8 w-full" />
+          <Skeleton className="h-8 w-1/2" />
+        </div>
+      ) : entries.length === 0 ? (
+        <Empty
+          title="No entries found"
+          hint={
+            <p>
+              No dictionary entries match <code className="font-mono">{query || '(none)'}</code>{' '}
+              in direction <code className="font-mono">{dir}</code>. Try another query or browse the list.
+            </p>
+          }
+        >
+          {query && (
+            <Button variant="outline" onClick={() => setQuery('')}>
+              Clear search
+            </Button>
+          )}
+        </Empty>
+      ) : (
+        <DataTable
+          columns={columns}
+          rows={entries as DictionaryEntry[]}
+          rowKey={(row) => `${row.zolai}|${row.english}`}
+          pageSize={limit}
+          serverLimit={limit}
+          rowsReach="limit"
+        />
+      )}
+
+      {hasMore && entries.length > 0 && (
+        <div className="flex justify-center">
+          <Button variant="outline" onClick={() => setOffset((o) => o + limit)}>
+            Load more ({formatCount(limit)})
+          </Button>
+        </div>
+      )}
+
+      <p className="text-xs text-muted-foreground">
+        Endpoint: <code className="font-mono">{DICTIONARY_PATH}</code> — paginated ({formatCount(limit)}
+        per page, offset {formatCount(offset)} of {formatCount(total)}).
+      </p>
+    </div>
+  )
+}

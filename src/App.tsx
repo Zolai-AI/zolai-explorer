@@ -18,6 +18,10 @@ const Dashboard = lazy(() => import('./routes/Dashboard').then((m) => ({ default
 const Word = lazy(() => import('./routes/Word').then((m) => ({ default: m.Word })))
 const Analyze = lazy(() => import('./routes/Analyze').then((m) => ({ default: m.Analyze })))
 const Search = lazy(() => import('./routes/Search').then((m) => ({ default: m.Search })))
+const Dictionary = lazy(() => import('./routes/Dictionary').then((m) => ({ default: m.Dictionary })))
+const Sentences = lazy(() => import('./routes/Sentences').then((m) => ({ default: m.Sentences })))
+const POS = lazy(() => import('./routes/POS').then((m) => ({ default: m.POS })))
+const Admin = lazy(() => import('./routes/Admin').then((m) => ({ default: m.Admin })))
 const Rag = lazy(() => import('./routes/Rag').then((m) => ({ default: m.Rag })))
 const Data = lazy(() => import('./routes/Data').then((m) => ({ default: m.Data })))
 const Links = lazy(() => import('./routes/Links').then((m) => ({ default: m.Links })))
@@ -159,12 +163,16 @@ const PAGES: Record<RoutePath, ReactNode> = {
   '/data': <Data />,
   '/links': <Links />,
   '/review': <Review />,
+  '/dictionary': <Dictionary />,
+  '/sentences': <Sentences />,
+  '/pos': <POS />,
   '/contribute': <Contribute />,
   '/requests': <Requests />,
   '/tts': <TTS />,
   '/ipa': <IPA />,
   '/telegram': <Telegram />,
   '/settings': <Settings />,
+  '/admin': <Admin />,
 }
 
 /** `/word` → `word` (React Router paths are relative, and `/` is the index). */

@@ -1049,6 +1049,187 @@ export const LearningRunSchema = z.object({
 })
 export type LearningRun = z.infer<typeof LearningRunSchema>
 
+/* ------------------------------------------------------------ dictionary */
+
+/** One dictionary entry as `GET /api/v1/dictionary/word/{word}` serves it. */
+export const DictionaryEntrySchema = z.object({
+  id: num.nullish().catch(null),
+  zolai: str,
+  english: str,
+  english_clean: z.string().nullish().catch(null),
+  myanmar: z.string().nullish().catch(null),
+  pos: str,
+  pos_canonical: z.string().nullish().catch(null),
+  ipa: z.string().nullish().catch(null),
+  review_status: str,
+  source: str,
+  confidence: nullableNum,
+})
+export type DictionaryEntry = z.infer<typeof DictionaryEntrySchema>
+
+/** Paginated dictionary list — `GET /api/v1/dictionary/list` and admin list. */
+export const DictionaryListSchema = z.object({
+  items: z.array(DictionaryEntrySchema).catch([]),
+  limit: num,
+  offset: num,
+  total: num,
+  has_more: bool,
+})
+export type DictionaryList = z.infer<typeof DictionaryListSchema>
+
+/* ---------------------------------------------------------------- search */
+
+/** One search result — `GET/POST /api/v1/search`. */
+export const SearchResultSchema = z.object({
+  zolai: str,
+  english: str,
+  pos: z.string().nullish().catch(null),
+  source: str,
+  direction: z.enum(['zo-en', 'en-zo']).catch('zo-en'),
+})
+export type SearchResult = z.infer<typeof SearchResultSchema>
+
+export const SearchResponseSchema = z.object({
+  query: str,
+  dir: str,
+  items: z.array(SearchResultSchema).catch([]),
+  limit: num,
+  offset: num,
+  total: num,
+  has_more: bool,
+})
+export type SearchResponse = z.infer<typeof SearchResponseSchema>
+
+/* -------------------------------------------------------------- sentences */
+
+/** One sentence check result — `POST /api/v1/sentences/check`. */
+export const SentenceCheckSchema = z.object({
+  id: num,
+  zolai_text: str,
+  english_text: z.string().nullish().catch(null),
+  direction: str,
+  zvs_compliant: bool,
+  sov_valid: bool,
+  gemini_verdict: z.string().nullish().catch(null),
+  gemini_confidence: nullableNum,
+  review_status: str,
+  reviewed_by: z.string().nullish().catch(null),
+  reviewed_at: z.string().nullish().catch(null),
+  reviewer_notes: z.string().nullish().catch(null),
+  source: str,
+  created_at: str,
+})
+export type SentenceCheck = z.infer<typeof SentenceCheckSchema>
+
+export const SentenceCheckResponseSchema = z.object({
+  id: num,
+  zolai_text: str,
+  english_text: z.string().nullish().catch(null),
+  direction: str,
+  zvs_compliant: bool,
+  sov_valid: bool,
+  gemini_verdict: z.string().nullish().catch(null),
+  gemini_confidence: nullableNum,
+  review_status: str,
+  created_at: str,
+})
+export type SentenceCheckResponse = z.infer<typeof SentenceCheckResponseSchema>
+
+/* ---------------------------------------------------------------- pos */
+
+/** One POS tag — `GET/POST/PATCH /api/v1/admin/pos`. */
+export const PosEntrySchema = z.object({
+  id: num.nullish().catch(null),
+  tag: str,
+  label: str,
+  description: z.string().nullish().catch(null),
+  zvs_example: z.string().nullish().catch(null),
+  example_gloss: z.string().nullish().catch(null),
+  active: num,
+  created_at: z.string().nullish().catch(null),
+  updated_at: z.string().nullish().catch(null),
+})
+export type PosEntry = z.infer<typeof PosEntrySchema>
+
+export const PosEntryListSchema = z.object({
+  items: z.array(PosEntrySchema).catch([]),
+  count: num,
+})
+export type PosEntryList = z.infer<typeof PosEntryListSchema>
+
+/* -------------------------------------------------------- meaning feedback */
+
+/** One per-meaning correct-answer vote — `GET /admin/meaning-selections`. */
+export const MeaningSelectionSchema = z.object({
+  id: num,
+  entry_id: num,
+  meaning: str,
+  selected_by: z.string().nullish().catch(null),
+  selected_at: str,
+})
+export type MeaningSelection = z.infer<typeof MeaningSelectionSchema>
+
+/** One per-meaning free-text feedback — `GET /admin/meaning-feedback`. */
+export const MeaningFeedbackSchema = z.object({
+  id: num,
+  entry_id: num,
+  meaning: str,
+  feedback: str,
+  submitted_by: z.string().nullish().catch(null),
+  created_at: str,
+  addressed: bool,
+  addressed_at: z.string().nullish().catch(null),
+  addressed_by: z.string().nullish().catch(null),
+})
+export type MeaningFeedback = z.infer<typeof MeaningFeedbackSchema>
+
+/* ------------------------------------------------------------ translation */
+
+/** One translation pair — `GET/POST /api/v1/admin/pairs`. */
+export const TranslationPairSchema = z.object({
+  id: num.nullish().catch(null),
+  source: str,
+  target: str,
+  direction: str,
+  reference: str,
+  confidence: num,
+})
+export type TranslationPair = z.infer<typeof TranslationPairSchema>
+
+export const TranslationPairListSchema = z.object({
+  items: z.array(TranslationPairSchema).catch([]),
+  limit: num,
+  offset: num,
+  total: num,
+  has_more: bool,
+})
+export type TranslationPairList = z.infer<typeof TranslationPairListSchema>
+
+/* ------------------------------------------------------------------ gemini */
+
+/** `POST /api/v1/gemini/generate` response. */
+export const GeminiGenerateSchema = z.object({
+  text: str,
+  model: str,
+  zvs_compliant: bool,
+  zvs_violations: strArray,
+  used_gemini: bool,
+})
+export type GeminiGenerate = z.infer<typeof GeminiGenerateSchema>
+
+/* ------------------------------------------------------------------ admin */
+
+/** One row from any admin-readable table — `GET /api/v1/admin/table/{name}`. */
+export const AdminTableRowsSchema = z.object({
+  table: str,
+  items: z.array(record).catch([]),
+  limit: num,
+  offset: num,
+  total: num,
+  has_more: bool,
+})
+export type AdminTableRows = z.infer<typeof AdminTableRowsSchema>
+
 /* ------------------------------------------------------------------ helpers */
 
 /** Parse with a named schema, surfacing a readable error instead of a raw ZodError. */

@@ -100,6 +100,9 @@ const ICONS: RouteIconName[] = [
   'sparkles',
   'mic',
   'ipa',
+  'dictionary',
+  'sentences',
+  'sliders',
 ]
 
 /** `<name> />` — a panel rendered by the router's `PAGES` map. */

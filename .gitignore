@@ -31,4 +31,4 @@ yarn-error.log*
 
 # test caches
 coverage/
-.vitest/
+.vitest/node_modules.permission-backup/

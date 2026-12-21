@@ -54,6 +54,9 @@ export type RouteIconName =
   | 'shield-check'
   | 'sparkles'
   | 'ipa'
+  | 'dictionary'
+  | 'sentences'
+  | 'sliders'
 
 
 export type RouteSpec = {
@@ -229,6 +232,36 @@ export const ROUTES = [
     nav: true,
   },
   {
+    id: 'dictionary',
+    path: '/dictionary',
+    label: 'Dictionary',
+    description: 'Browse and search the Zolai↔English dictionary, paginated',
+    minRole: 'anonymous',
+    icon: 'dictionary',
+    keywords: 'dictionary browse search word headword translation meaning pos zolai english',
+    nav: true,
+  },
+  {
+    id: 'sentences',
+    path: '/sentences',
+    label: 'Sentences',
+    description: 'Check Zolai sentences and translation pairs (Gemini + ZVS 2018)',
+    minRole: 'anonymous',
+    icon: 'sentences',
+    keywords: 'sentence check translation pair gemini zvs sov verify',
+    nav: true,
+  },
+  {
+    id: 'pos',
+    path: '/pos',
+    label: 'POS',
+    description: 'Part-of-speech registry — controlled vocabulary of Zolai tags',
+    minRole: 'anonymous',
+    icon: 'sliders',
+    keywords: 'pos part of speech tag registry noun verb adjective adverb zolai grammar',
+    nav: true,
+  },
+  {
     id: 'contribute',
     path: '/contribute',
     label: 'Contribute',
@@ -286,6 +319,16 @@ export const ROUTES = [
     minRole: 'admin',
     icon: 'settings',
     keywords: 'settings providers admin ai model key activate api keys rotate revoke',
+    nav: true,
+  },
+  {
+    id: 'admin',
+    path: '/admin',
+    label: 'Admin',
+    description: 'Full control: dictionary, sentences, POS, pairs, feedback, DB view',
+    minRole: 'admin',
+    icon: 'shield-check',
+    keywords: 'admin full control dictionary sentences pos pairs feedback database crud verify',
     nav: true,
   },
 ] as const satisfies readonly RouteSpec[]

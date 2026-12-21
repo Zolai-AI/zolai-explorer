@@ -1,10 +1,13 @@
 import { NavLink } from 'react-router-dom'
 import {
+  Book,
   BookOpen,
   Bot,
   Database,
   ExternalLink,
   FileText,
+  List,
+  Sliders,
   Sparkles,
   Gauge,
   KeyRound,
@@ -62,6 +65,9 @@ const NAV_ICONS: Record<RouteIconName, LucideIcon> = {
   'shield-check': ShieldCheck,
   sparkles: Sparkles,
   ipa: Type,
+  dictionary: Book,
+  sentences: List,
+  sliders: Sliders,
 }
 
 /**
