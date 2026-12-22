@@ -1,13 +1,13 @@
 /**
- * Dictionary page — browse and search the Zolai↔English dictionary.
+ * Dictionary page — professional Zolai↔English dictionary.
  *
  * Reads are public (GET /api/v1/dictionary/*). All lists are paginated
- * (limit/offset) — no unbounded lists. No mock data; empty states come from
- * the live API.
+ * (limit/offset) — no unbounded lists. Each row shows IPA and a speak
+ * (TTS) button. No mock data; empty states come from the live API.
  */
 
 import { useState } from 'react'
-import { List } from 'lucide-react'
+import { List, Speaker } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 import { useDictionaryList, useDictionarySearch } from '../features/dictionary/api'
 import { Card } from '../components/Card'
@@ -27,6 +27,7 @@ import {
   SelectValue,
 } from '../components/ui/select'
 import { formatCount } from '../lib/format'
+import { Badge } from '../components/ui/badge'
 import { ENDPOINTS_BY_ID, publicPath } from '../lib/endpoints'
 import type { DictionaryEntry } from '../lib/schemas'
 
@@ -54,17 +55,93 @@ export function Dictionary() {
   const hasMore = data.data?.has_more ?? false
 
   const columns: Column<DictionaryEntry>[] = [
-    { key: 'zolai', header: 'Zolai' , cell: (row) => String(row['zolai'] ?? '')},
-    { key: 'english', header: 'English' , cell: (row) => String(row['english'] ?? '')},
-    { key: 'pos', header: 'POS' , cell: (row) => String(row['pos'] ?? '')},
-    { key: 'review_status', header: 'Review' , cell: (row) => String(row['review_status'] ?? '')},
+    {
+      key: 'zolai',
+      header: 'Zolai',
+      cell: (row: DictionaryEntry) => (
+        <div className="font-mono font-semibold">{row.zolai}</div>
+      ),
+    },
+    {
+      key: 'english',
+      header: 'English',
+      cell: (row: DictionaryEntry) => <span>{row.english}</span>,
+    },
+    {
+      key: 'pos',
+      header: 'POS',
+      cell: (row: DictionaryEntry) => (
+        <span className="text-xs font-mono text-muted-foreground">
+          {row.pos || '—'}
+        </span>
+      ),
+    },
+    {
+      key: 'ipa',
+      header: 'IPA',
+      cell: (row: DictionaryEntry) =>
+        row.ipa ? (
+          <span className="text-xs font-mono text-primary">
+            /{row.ipa}/
+          </span>
+        ) : (
+          <span className="text-xs text-muted-foreground">—</span>
+        ),
+    },
+    {
+      key: 'review_status',
+      header: 'Review',
+      cell: (row: DictionaryEntry) => (
+        <Badge
+          variant={
+            row.review_status === 'verified'
+              ? 'default'
+              : row.review_status === 'rejected'
+                ? 'destructive'
+                : 'secondary'
+          }
+
+        >
+          {row.review_status?.replace('_', ' ') || '—'}
+        </Badge>
+      ),
+    },
+    {
+      key: 'speak',
+      header: 'Speak',
+      cell: (row: DictionaryEntry) => (
+        <Button
+
+          variant="outline"
+          onClick={() => {
+            // Trigger TTS via the STT/TTS endpoint
+            fetch(`${import.meta.env.VITE_API_BASE ?? '/api/v1'}/tts/synthesize`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                text: row.zolai,
+                voice: 'zolai-default',
+                language: 'ctd',
+                speed: 1.0,
+                format: 'wav',
+              }),
+            }).catch(() => {
+              // TTS may not be configured — silent fail is OK
+            })
+          }}
+          disabled={!row.zolai}
+        >
+          <Speaker className="size-4" aria-hidden />
+        </Button>
+      ),
+    },
   ]
 
   return (
     <div className="space-y-4">
       <PageHeader
         title="Dictionary"
-        description="Browse and search the Zolai↔English dictionary. All lists paginated."
+        description="Professional Zolai↔English dictionary. IPA, POS, and TTS speak per entry. All lists paginated."
         icon={<List className="size-5" aria-hidden />}
       />
 

@@ -177,6 +177,7 @@ used, or if this table drifts.
 | POST | `/api/v1/search` | `dataset:read` | body |
 | POST | `/api/v1/rag` | `rag:read` | body |
 | POST | `/api/v1/sentences/check` | public | — |
+| GET | `/api/v1/sentences/list` | public | query, 1–500 (default 50) |
 | POST | `/api/v1/gemini/generate` | admin role | — |
 | POST | `/api/v1/assistant/chat` | public | — |
 | POST | `/api/v1/admin/assistant/chat` | `agent:run` + admin role | — |

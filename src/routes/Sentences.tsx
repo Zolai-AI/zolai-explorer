@@ -1,30 +1,54 @@
 /**
- * Sentences page — check Zolai sentences and translation pairs.
+ * Sentences page — check Zolai sentences and view all translation pairs.
  *
  * POST /api/v1/sentences/check — public sentence/translation-pair check
  * (Gemini + ZVS 2018). Results stored with review_status='pending_review'.
+ * GET  /api/v1/sentences/list — paginated list of all sentence checks
+ * (ZO↔EN translation pairs).
  * No mock data.
  */
 
 import { useState } from 'react'
-import { FileText, Sparkles, AlertTriangle } from 'lucide-react'
-import { useSentenceCheck } from '../features/sentences/api'
+import { FileText, Sparkles, AlertTriangle, List, RefreshCw } from 'lucide-react'
+import { useSentenceCheck, useSentenceList } from '../features/sentences/api'
 import { Card } from '../components/Card'
+import { DataTable, type Column } from '../components/DataTable'
 import { Empty } from '../components/Empty'
 import { PageHeader } from '../components/PageHeader'
 import { Button } from '../components/ui/button'
 import { Input } from '../components/ui/input'
 import { Label } from '../components/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../components/ui/select'
 import { Textarea } from '../components/ui/textarea'
 import { Badge } from '../components/ui/badge'
 import { Alert, AlertDescription, AlertTitle } from '../components/ui/alert'
+import { formatCount } from '../lib/format'
 
 export function Sentences() {
   const [zolaiText, setZolaiText] = useState('')
   const [englishText, setEnglishText] = useState('')
   const [direction, setDirection] = useState<'zo-en' | 'en-zo' | 'both'>('zo-en')
+
+  const [listLimit] = useState(20)
+  const [listOffset, setListOffset] = useState(0)
+  const [listFilter, setListFilter] = useState<'all' | 'pending_review' | 'verified' | 'rejected'>('all')
+  const [listDirection, setListDirection] = useState<'all' | 'zo-en' | 'en-zo'>('all')
+
   const check = useSentenceCheck()
+  const list = useSentenceList(
+    listLimit,
+    listOffset,
+    listFilter === 'all' ? undefined : listFilter,
+    listDirection === 'all' ? undefined : listDirection,
+    { enabled: true },
+  )
+
   const [result, setResult] = useState<{
     id: number
     zolai_text: string
@@ -58,22 +82,44 @@ export function Sentences() {
         review_status: res.review_status,
         created_at: res.created_at,
       })
+      list.refetch()
     } catch (err) {
       // Error handled by error boundary / toast
     }
   }
 
+  const items = list.data?.items ?? []
+  const total = list.data?.total ?? 0
+  const hasMore = list.data?.has_more ?? false
+
+  const columns: Column<any>[] = [
+    { key: 'zolai_text', header: 'Zolai', cell: (row: any) => row.zolai_text },
+    { key: 'english_text', header: 'English', cell: (row: any) => row.english_text ?? '—' },
+    { key: 'direction', header: 'Direction', cell: (row: any) => row.direction },
+    {
+      key: 'zvs_compliant',
+      header: 'ZVS',
+      cell: (row: any) =>
+        row.zvs_compliant ? (
+          <Badge variant="default">Compliant</Badge>
+        ) : (
+          <Badge variant="destructive">Violation</Badge>
+        ),
+    },
+    { key: 'review_status', header: 'Review', cell: (row: any) => row.review_status },
+  ]
+
   return (
     <div className="space-y-4">
       <PageHeader
         title="Sentences"
-        description="Check a Zolai sentence and optional English translation against ZVS 2018 orthography, SOV word order, and Gemini judgement."
+        description="Check Zolai sentences against ZVS 2018 orthography, SOV word order, and Gemini judgement. View all translation pairs below."
         icon={<FileText className="size-5" aria-hidden />}
       />
 
       <Card>
         <div className="p-4 space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="space-y-2">
               <Label>Zolai sentence</Label>
               <Textarea
@@ -93,7 +139,10 @@ export function Sentences() {
             </div>
             <div className="space-y-2">
               <Label>Direction</Label>
-              <Select value={direction} onValueChange={(v) => setDirection(v as 'zo-en' | 'en-zo' | 'both')}>
+              <Select
+                value={direction}
+                onValueChange={(v) => setDirection(v as 'zo-en' | 'en-zo' | 'both')}
+              >
                 <SelectTrigger>
                   <SelectValue placeholder={direction} />
                 </SelectTrigger>
@@ -104,16 +153,17 @@ export function Sentences() {
                 </SelectContent>
               </Select>
             </div>
+            <div className="space-y-2 flex h-full">
+              <Button
+                onClick={handleCheck}
+                disabled={check.isPending || !zolaiText.trim()}
+                className="w-full"
+              >
+                {check.isPending ? 'Checking…' : 'Check sentence'}
+                <Sparkles className="ml-2 size-4" aria-hidden />
+              </Button>
+            </div>
           </div>
-
-          <Button
-            onClick={handleCheck}
-            disabled={check.isPending || !zolaiText.trim()}
-            className="w-full"
-          >
-            {check.isPending ? 'Checking…' : 'Check sentence'}
-            <Sparkles className="ml-2 size-4" aria-hidden />
-          </Button>
 
           {result && (
             <Card className="mt-4 border-l-4 border-l-primary">
@@ -165,6 +215,92 @@ export function Sentences() {
               hint="Enter a Zolai sentence above and press Check. Results are stored with review_status='pending_review' — never auto-verified."
               icon={<AlertTriangle className="size-5" aria-hidden />}
             />
+          )}
+        </div>
+      </Card>
+
+      <Card>
+        <div className="p-4 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <PageHeader
+              title="All Translation Pairs"
+              description={formatCount(total) + ' sentence checks stored'}
+              icon={<List className="size-5" aria-hidden />}
+            />
+            <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+              <Select
+                value={listFilter}
+                onValueChange={(v) => {
+                  setListFilter(v as any)
+                  setListOffset(0)
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder={listFilter} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All</SelectItem>
+                  <SelectItem value="pending_review">Pending Review</SelectItem>
+                  <SelectItem value="verified">Verified</SelectItem>
+                  <SelectItem value="rejected">Rejected</SelectItem>
+                </SelectContent>
+              </Select>
+              <Select
+                value={listDirection}
+                onValueChange={(v) => {
+                  setListDirection(v as any)
+                  setListOffset(0)
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder={listDirection} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Directions</SelectItem>
+                  <SelectItem value="zo-en">ZO → EN</SelectItem>
+                  <SelectItem value="en-zo">EN → ZO</SelectItem>
+                </SelectContent>
+              </Select>
+              <Button onClick={() => list.refetch()} disabled={list.isPending}>
+                <RefreshCw className="size-4" /> Refresh
+              </Button>
+            </div>
+          </div>
+
+          {list.isPending && items.length === 0 ? (
+            <div className="space-y-4">
+              <div className="h-8 w-3/4 animate-pulse rounded bg-muted" />
+              <div className="h-8 w-full animate-pulse rounded bg-muted" />
+            </div>
+          ) : items.length === 0 ? (
+            <Empty
+              title="No sentence pairs"
+              hint="No sentence checks stored yet. Check a sentence above to create the first pair."
+              icon={<List className="size-5" aria-hidden />}
+            />
+          ) : (
+            <>
+              <div className="overflow-x-auto">
+                <DataTable
+                  columns={columns}
+                  rows={items}
+                  rowKey={(row: any) => String(row.id)}
+                  pageSize={listLimit}
+                  serverLimit={listLimit}
+                  rowsReach="limit"
+                />
+              </div>
+              {hasMore && items.length > 0 && (
+                <div className="flex justify-center">
+                  <Button variant="outline" onClick={() => setListOffset((o) => o + listLimit)}>
+                    Load more ({formatCount(listLimit)})
+                  </Button>
+                </div>
+              )}
+              <p className="text-xs text-muted-foreground">
+                Endpoint: <code className="font-mono">GET /api/v1/sentences/list</code> — paginated ({formatCount(listLimit)} per page, offset {formatCount(listOffset)} of {formatCount(total)}).
+              </p>
+            </>
           )}
         </div>
       </Card>

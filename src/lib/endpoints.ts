@@ -1191,6 +1191,17 @@ export const ENDPOINTS: readonly EndpointSpec[] = [
     limit: 'none',
     note: 'Public sentence/translation-pair check (Gemini + ZVS 2018). Stored pending_review.',
   },
+  {
+    id: 'sentences.list',
+    method: 'GET',
+    template: '/sentences/list',
+    area: 'sentences',
+    scope: '',
+    limitDefault: 50,
+    limitMax: 500,
+    limit: 'query',
+    note: 'Public paginated list of all sentence checks (ZO↔EN translation pairs).',
+  },
   // ─── Gemini generate (admin) ────────────────────────────────────────
   {
     id: 'gemini.generate',
