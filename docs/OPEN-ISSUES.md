@@ -1,7 +1,106 @@
 # Open issues — Zolai Explorer
 
-_Last updated: 2026-10-29. A working document: what this session fixed, what is
+_Last updated: 2026-12-22. A working document: what this session fixed, what is
 still open, and which observed behaviours are deliberate. Not a roadmap._
+
+## Audit (2026-12-22) — telegram scope gap, TTS member-gating, stale-bundle re-probe, resolved word/learning gaps
+
+A two-bug pass (A: the telegram 403, B: admin UI polish) plus everything observed along
+the way. Findings re-verified against the live API on 2026-12-22 unless marked otherwise.
+
+### A — Telegram admin surface: backend scope gap (escalation, deliberately not patched here)
+
+The whole `/telegram` surface is **scope**-gated, not role-gated:
+`zolai-core/zolai/api/telegram_router.py` builds its dependencies as
+`require_scope("telegram:read", strict=True)` (reads) and
+`require_scope("telegram:write", strict=True)` (writes) — so an anonymous caller 401s.
+But `zolai-core/zolai/api/session_auth.py` defines `MEMBER_SCOPES` /
+`ADMIN_EXTRA_SCOPES` / `SUPERADMIN_EXTRA_SCOPES` **without** the telegram scopes, so a
+signed-in admin *account* gets **403 `missing_scope`** on every bot call. The explorer
+side is now honest about exactly that: `src/lib/endpoints.ts` records
+`scope: 'telegram:read'` / `'telegram:write'` per route (was the blanket `'admin role'`),
+the README table matches, and `BotList` / `BotDetail` render a named 403 branch (what is
+missing, why retrying cannot help) and a 401 sign-in branch instead of an opaque failure.
+
+- **Escalation needed — this is a `zolai-core` change and this repo must not make it**
+  (AGENTS.md non-negotiable #3). The fix is to add `telegram:read` / `telegram:write` to
+  the admin/superadmin *session* scopes, or to let the router accept the admin role for
+  these routes. Until then every signed-in admin hits the 403.
+- **Workaround that works today:** an API key minted with `telegram:read` /
+  `telegram:write` (or `*`). Keys carry scopes; account sessions currently do not. The
+  403 copy on `/telegram` names this workaround.
+
+### TTS voices / generations are member-gated — 401 for anonymous (was documented as open scope)
+
+Re-verified 2026-12-22: `GET /api/v1/tts/voices` and `GET /api/v1/tts/generations`
+**401** for an anonymous caller — the registry router is member-gated
+(`rbac.require_role(member, strict)`), not public. `POST /api/v1/tts/synthesize` stays
+public (it resolves the friendly voice name `zolai-default` to an MMS-TTS model for the
+chosen language), so synthesis works signed-out. The `/tts` panel now wires the
+Voices/Generations tabs to the registry hooks (`useTtsVoices` / `useTtsVoice` /
+`useTtsGenerations` in `src/features/tts/api.ts`) with an honest sign-in branch on 401
+(`RegistryError` in `src/routes/TTS.tsx`), and the hand-rolled `TtsRegistry.tsx` panel —
+which carried an invented fallback voice list — is retired: one panel, one source of
+truth. `endpoints.ts` scope notes corrected to `member role` (were empty strings, i.e.
+documented as public).
+
+### Stale-bundle re-probe — live == local `dist/`, both predate this pass
+
+Re-probed `https://studio.zolai.space/`: it serves `assets/index-J4a-PN3U.js`, the same
+content-hashed file as the local `dist/assets/index-J4a-PN3U.js` — so the standing
+"production is behind the tree" worry is resolved at the *dist* level. **But** that dist
+was built before this pass's working-tree changes (its TTS chunk carries none of the
+`Member-gated` copy, and the build predates the `TTS.tsx` / `Admin.tsx` edits), so a
+deploy is still owed once these commits land. No deploy was made from this repo state,
+and none will be made unprompted.
+
+### Resolved word/learning gaps (re-verified 2026-12-22 — the old claims were stale)
+
+- `sentence_frequency` **is populated** for observed words (`/word/pasian` → **4366**);
+  the "always 0" claim is dead. The panel still renders `—` for a `0`/absent count,
+  because a 0 cannot be told apart from "not counted".
+- `morphology` (**8 entries** for `pasian`) and `grammar_usage` are now populated; the
+  "usually empty" claim is dead.
+- The entry-level `forms` field is **still** `[]` — while the `/word/{w}/forms`
+  sub-resource is populated (9 rows for `pasian` at `limit=20`). Two separate fields;
+  the empty one collapses to a *Not populated* note naming its endpoint, never reported
+  as the other.
+- `/learning/assistants` and `/learning/bindings` are **populated** now (e.g. a `default`
+  ↔ `translator_001` binding); the "live but empty" claim is dead. The empty-list and
+  404 states still exist for deployments that answer `[]` / `404`, and must not share
+  copy.
+
+### BotDetail deep link — observed, deliberately not fixed
+
+`BotDetail` is only rendered by `Telegram.tsx` when the pathname ends in a numeric
+segment, but `/telegram/:botId` is **not** in the route registry's `PARAM_VARIANTS`
+(only `/word/:word` is) and no surface links to it — so the detail view is effectively
+unreachable except by hand-typed URL. `BotDetail.tsx` now says that honestly ("No bot
+loaded", naming whether the query never ran or has not answered; 404 is the *only*
+branch allowed to say "not found"), but registering the deep link (and a list→detail
+link) is a routing change for a later pass, not a copy fix.
+
+### `src/features/telegram/store.ts` is orphaned — flagged, not removed
+
+`BotList.tsx` no longer reads `useTelegramStore` (query invalidation + refetch replaced
+it) and nothing else in `src/` imports the store. It is left in place deliberately —
+removal is a cleanup decision, and this pass was behaviour-and-honesty only. Flagged
+here so it is not mistaken for live code; the file's own header still describes a
+BotList/BotDetail consistency role it no longer has.
+
+### B — Admin UI polish (this pass)
+
+`src/routes/Admin.tsx`: the review-status and verify-decision selects are typed closed
+sets (`REVIEW_STATUSES` / `isReviewStatus`, `VERIFY_DECISIONS` / `isVerifyDecision` —
+the `as any` casts are gone), the sentences and pairs tables got the skeleton loading
+wrapper the other sections already had, both form blocks use the shared `SectionHeader`
+("Verify / reject sentence check", "Add translation pair"), and the DB viewer is typed
+end-to-end (`type DbRow = Record<string, unknown>`, columns derived from the first
+row's keys, no `row: any` and no `as any` anywhere in the file). `BotList` /
+`BotDetail` gained the honest 401/403/404 branches above, working refetch, mutation
+toasts through `failureDetail`, real `Badge` variants instead of hand-rolled palette
+classes, and a hooks-order fix (mutations are declared before the early returns, so the
+error→retry transition cannot change the hook count).
 
 ## Fixed in this session (2026-10-26) — design-system foundation, DataTable honesty, shell P0, route lanes
 

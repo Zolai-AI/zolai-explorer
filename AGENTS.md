@@ -74,9 +74,13 @@ verbatim captures from the live API).
 - `/rag` **ignores `limit`**: verified live, `limit` 3 and `limit` 5 both return `retrieved_count:
   10`. Do not offer a limit control that changes nothing — state the fixed size.
 - `/analyze/sentence` returns empty `pos`, `grammar`, `entities`. Render tokens; label the rest.
-- `sentence_frequency` is always `0` → render `—`.
-- Empty `forms` / `morphology` / `grammar_usage` → collapse to a *Not populated* `Empty` that names
-  the endpoint it came from, never a blank or half-rendered panel.
+- `sentence_frequency` is populated for observed words (re-verified 2026-12-22: `/word/pasian` →
+  4366); the panel still renders `—` for a `0`/absent count, because a 0 cannot be told apart from
+  "not counted".
+- The entry-level `forms` field is still empty (re-verified 2026-12-22); `morphology` and
+  `grammar_usage` are now populated (e.g. `/word/pasian` → 8 morphology entries). Whichever of the
+  three comes back empty collapses to a *Not populated* `Empty` that names the endpoint it came
+  from, never a blank or half-rendered panel.
 - **Bars start at zero.** Width = `value / largest` (`zeroBasedBarPercent`), with the number and its
   share of the total printed beside it. No 1% floor, no min/max scaling, and row indexes start at
   `0` (`rowIndexLabel`) — a value that reads as "0" because of a scale choice is a lie.

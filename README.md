@@ -216,16 +216,16 @@ used, or if this table drifts.
 | PUT | `/api/v1/admin/users/{username}` | `user:manage` + admin role | — |
 | PUT | `/api/v1/admin/users/{username}/password` | `user:manage` + admin role | — |
 | POST | `/api/v1/admin/users/{username}/revoke-sessions` | `user:manage` + admin role | — |
-| GET | `/api/v1/telegram/bots` | admin role | — |
-| GET | `/api/v1/telegram/bots/{bot_id}` | admin role | — |
-| POST | `/api/v1/telegram/bots` | admin role | — |
-| PATCH | `/api/v1/telegram/bots/{bot_id}` | admin role | — |
-| DELETE | `/api/v1/telegram/bots/{bot_id}` | admin role | — |
-| POST | `/api/v1/telegram/bots/{bot_id}/start` | admin role | — |
-| POST | `/api/v1/telegram/bots/{bot_id}/stop` | admin role | — |
-| POST | `/api/v1/telegram/bots/{bot_id}/restart` | admin role | — |
-| GET | `/api/v1/telegram/bots/{bot_id}/stats` | admin role | — |
-| GET | `/api/v1/telegram/bots/{bot_id}/users` | admin role | — |
+| GET | `/api/v1/telegram/bots` | `telegram:read` | — |
+| GET | `/api/v1/telegram/bots/{bot_id}` | `telegram:read` | — |
+| POST | `/api/v1/telegram/bots` | `telegram:write` | — |
+| PATCH | `/api/v1/telegram/bots/{bot_id}` | `telegram:write` | — |
+| DELETE | `/api/v1/telegram/bots/{bot_id}` | `telegram:write` | — |
+| POST | `/api/v1/telegram/bots/{bot_id}/start` | `telegram:write` | — |
+| POST | `/api/v1/telegram/bots/{bot_id}/stop` | `telegram:write` | — |
+| POST | `/api/v1/telegram/bots/{bot_id}/restart` | `telegram:write` | — |
+| GET | `/api/v1/telegram/bots/{bot_id}/stats` | `telegram:read` | — |
+| GET | `/api/v1/telegram/bots/{bot_id}/users` | `telegram:read` | — |
 | GET | `/api/v1/telegram/health` | public | — |
 | GET | `/api/v1/records` | `dataset:read` (`dataset:edit` for `table=contributions`) | query, 1–500 (default 50) |
 | POST | `/api/v1/role-requests` | member role + session | — |
@@ -451,10 +451,13 @@ Authored mobile-first — base classes are the small-screen layout and `sm:` / `
 
 ### Design decisions
 
-- **Tolerant zod schemas.** The live API already returns `[]` for `forms`, `grammar_usage`,
-  `sentence_frequency: 0` and `morphology: {}`. Strict schemas would turn "not populated yet" into
-  a hard error, so every array field has `.catch([])` and every record `.catch({})`. Test payloads
-  are trimmed copies of the real responses, empty shapes included.
+- **Tolerant zod schemas.** The live API can still answer `[]` or `0` for fields that are not
+  populated for a given word — the entry-level `forms` field remains empty, and an unobserved
+  headword returns zeroed counts — so strict schemas would turn "not populated yet" into a hard
+  error: every array field has `.catch([])` and every record `.catch({})`. (`sentence_frequency`
+  and `morphology` are now populated for observed words — re-verified 2026-12-22 — but the
+  tolerance stays, because the empty shapes are still reachable on other words.) Test payloads are
+  trimmed copies of the real responses, empty shapes included.
 - **One error shape.** Every failure — HTTP, timeout, abort, network, malformed JSON — becomes an
   `ApiError` with a `kind`. `needsKey` is derived from `status === 401`, so the UI prompts for a
   key instead of printing a stack of text.
@@ -478,22 +481,30 @@ The app is explicit about the deployment's real capabilities, so a panel is neve
 - **`/analyze/sentence` returns empty `pos`, `grammar` and `entities`.** Re-verified against the
   deployment: 6 tokens, 0 pos, 0 grammar, 0 entities. Only tokens are rendered; the rest is
   labelled with the server's own note.
-- **`sentence_frequency` is always 0** → shown as `—`.
-- **`morphology` and `forms` are usually empty** → collapsed with a pointer to the Forms tab.
+- **`sentence_frequency` is populated for observed words** (re-verified 2026-12-22:
+  `/word/pasian` → `4366`); the panel still renders `—` for a `0`/absent count, because a 0 cannot
+  be told apart from "not counted".
+- **The entry-level `forms` field is still empty; `morphology` and `grammar_usage` are now
+  populated** (re-verified 2026-12-22) → the empty field collapses with a pointer to the Forms
+  tab, the populated ones render.
 - **`/review/stats` is not available on the versioned API.** Re-verified: `/api/v1/review/stats`
   answers `404 {"detail":"Not found"}`, while the unversioned `/review/stats` 422s because
   `/review/{item_id}` swallows `stats` and parses it as an integer. No review count is rendered
   anywhere as if it were real; `/links` links to the server-rendered `/review/` queue instead and
   labels it.
-- **The `forms` / `morphology` / `grammar_usage` fields *on a `/word/{w}` entry* are empty** →
-  those panels collapse to a *Not populated* note that names the endpoint, so an empty list is never
-  read as a failed request. Verified: `pasian`, `bang` and `thei` each return 0 for all three while
-  `pos` is 1–2. This is **not** the `/word/{w}/forms` sub-resource, which is populated (9–20 rows
-  at `limit=20`) and renders normally — two separate fields that must not be reported as one.
-- **`/learning/assistants` and `/learning/bindings` are live but empty.** Re-verified: both answer
-  `200` with empty arrays and appear in `/openapi.json`. The Orchestra page shows *"No assistant
-  surfaces yet"* for that empty list. A true `404` (route absent on an older deployment) still gets
-  a separate *"not available on this deployment"* state — empty and missing must not share copy.
+- **The `forms` field *on a `/word/{w}` entry* is still empty** → that panel collapses to a *Not
+  populated* note that names the endpoint, so an empty list is never read as a failed request.
+  Re-verified 2026-12-22: `pasian` returns `forms: []` while `morphology` (8 entries) and
+  `grammar_usage` are populated and `sentence_frequency` is 4366 — the earlier "morphology not
+  populated" claim was stale. This is **not** the `/word/{w}/forms` sub-resource, which is populated
+  (9 rows for `pasian` at `limit=20`) and renders normally — separate fields that must not be
+  reported as one.
+- **`/learning/assistants` and `/learning/bindings` are live and now populated.** Re-verified
+  2026-12-22: `/learning/bindings` answers `200` with real binding rows (e.g. `default` ↔
+  `translator_001`) and appears in `/openapi.json`. The empty-list state (*"No assistant surfaces
+  yet"*) still exists for a deployment that returns `[]`, and a true `404` (route absent on an
+  older deployment) keeps its separate *"not available on this deployment"* state — empty and
+  missing must not share copy.
 - **`/learning/run` clamps an anonymous caller to `limit` 50.** The server caps the work budget by
   role and reports it: `limit_applied` is what ran and `limit_clamped` is true when the request asked
   for more. The run panel prints both and never implies the full page was produced.

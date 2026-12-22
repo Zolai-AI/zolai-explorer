@@ -40,9 +40,7 @@ export type EndpointArea =
   | 'stt'
   | 'admin'
   | 'roles'
-  | 'notifications'
   | 'records'
-  | 'metrics'
   | 'ipa'
 
 /**
@@ -315,22 +313,27 @@ export const ENDPOINTS: readonly EndpointSpec[] = [
     method: 'GET',
     template: '/tts/voices',
     area: 'tts',
-    scope: '',
+    scope: 'member role',
     limitDefault: null,
     limitMax: null,
     limit: 'none',
-    note: 'Active TTS voices in the registry.',
+    note:
+      'Active TTS voices in the registry. Key required (verified 2026-12-22): an anonymous ' +
+      'caller 401s — the registry router is member-gated (`rbac.require_role(member, strict)`), ' +
+      'so a session or an API key at member role or above is needed.',
   },
   {
     id: 'tts.generations.list',
     method: 'GET',
     template: '/tts/generations',
     area: 'tts',
-    scope: '',
+    scope: 'member role',
     limitDefault: 50,
     limitMax: 500,
     limit: 'query',
-    note: 'TTS generation log. Optional batch_id filter supported by the backend.',
+    note:
+      'TTS generation log. Optional batch_id filter supported by the backend. Key required ' +
+      '(verified 2026-12-22): an anonymous caller 401s — member-gated like the voice registry.',
   },
   {
     id: 'tts.health',
@@ -872,18 +875,24 @@ export const ENDPOINTS: readonly EndpointSpec[] = [
     method: 'GET',
     template: '/telegram/bots',
     area: 'admin',
-    scope: 'admin role',
+    scope: 'telegram:read',
     limitDefault: null,
     limitMax: null,
     limit: 'none',
-    note: 'Configured Telegram bots and their lifecycle status.',
+    note:
+      'Configured Telegram bots and their lifecycle status. The whole /telegram surface is ' +
+      'scope-gated, not role-gated: reads need `telegram:read`, writes `telegram:write` (both ' +
+      'strict — anonymous 401s). Verified 2026-12-22: admin/superadmin *account* scopes do not ' +
+      'yet include the telegram scopes, so a signed-in admin gets 403 `missing_scope`; an API ' +
+      'key carrying `telegram:read`/`telegram:write` (or `*`) is the working credential. Tracked ' +
+      'in docs/OPEN-ISSUES.md.',
   },
   {
     id: 'telegram.bots.get',
     method: 'GET',
     template: '/telegram/bots/{bot_id}',
     area: 'admin',
-    scope: 'admin role',
+    scope: 'telegram:read',
     limitDefault: null,
     limitMax: null,
     limit: 'none',
@@ -894,7 +903,7 @@ export const ENDPOINTS: readonly EndpointSpec[] = [
     method: 'POST',
     template: '/telegram/bots',
     area: 'admin',
-    scope: 'admin role',
+    scope: 'telegram:write',
     limitDefault: null,
     limitMax: null,
     limit: 'none',
@@ -905,7 +914,7 @@ export const ENDPOINTS: readonly EndpointSpec[] = [
     method: 'PATCH',
     template: '/telegram/bots/{bot_id}',
     area: 'admin',
-    scope: 'admin role',
+    scope: 'telegram:write',
     limitDefault: null,
     limitMax: null,
     limit: 'none',
@@ -916,7 +925,7 @@ export const ENDPOINTS: readonly EndpointSpec[] = [
     method: 'DELETE',
     template: '/telegram/bots/{bot_id}',
     area: 'admin',
-    scope: 'admin role',
+    scope: 'telegram:write',
     limitDefault: null,
     limitMax: null,
     limit: 'none',
@@ -927,7 +936,7 @@ export const ENDPOINTS: readonly EndpointSpec[] = [
     method: 'POST',
     template: '/telegram/bots/{bot_id}/start',
     area: 'admin',
-    scope: 'admin role',
+    scope: 'telegram:write',
     limitDefault: null,
     limitMax: null,
     limit: 'none',
@@ -938,7 +947,7 @@ export const ENDPOINTS: readonly EndpointSpec[] = [
     method: 'POST',
     template: '/telegram/bots/{bot_id}/stop',
     area: 'admin',
-    scope: 'admin role',
+    scope: 'telegram:write',
     limitDefault: null,
     limitMax: null,
     limit: 'none',
@@ -949,7 +958,7 @@ export const ENDPOINTS: readonly EndpointSpec[] = [
     method: 'POST',
     template: '/telegram/bots/{bot_id}/restart',
     area: 'admin',
-    scope: 'admin role',
+    scope: 'telegram:write',
     limitDefault: null,
     limitMax: null,
     limit: 'none',
@@ -960,7 +969,7 @@ export const ENDPOINTS: readonly EndpointSpec[] = [
     method: 'GET',
     template: '/telegram/bots/{bot_id}/stats',
     area: 'admin',
-    scope: 'admin role',
+    scope: 'telegram:read',
     limitDefault: null,
     limitMax: null,
     limit: 'none',
@@ -971,7 +980,7 @@ export const ENDPOINTS: readonly EndpointSpec[] = [
     method: 'GET',
     template: '/telegram/bots/{bot_id}/users',
     area: 'admin',
-    scope: 'admin role',
+    scope: 'telegram:read',
     limitDefault: null,
     limitMax: null,
     limit: 'none',
@@ -1071,11 +1080,13 @@ export const ENDPOINTS: readonly EndpointSpec[] = [
     method: 'GET',
     template: '/tts/voices/{voice_key}',
     area: 'tts',
-    scope: '',
+    scope: 'member role',
     limitDefault: null,
     limitMax: null,
     limit: 'none',
-    note: 'One registry voice by voice_key — 404 for unknown keys. Plain scalars only, no secrets.',
+    note:
+      'One registry voice by voice_key — 404 for unknown keys. Plain scalars only, no secrets. ' +
+      'Key required (verified 2026-12-22): an anonymous caller 401s — member-gated.',
   },
   // ─── STT (speech-to-text) ────────────────────────────────────────────
   {
@@ -1427,9 +1438,7 @@ export const AREA_LABELS: Record<EndpointArea, string> = {
   stt: 'STT',
   admin: 'Admin (role-gated)',
   roles: 'Roles & requests',
-  notifications: 'Notifications',
   records: 'Records & audit',
-  metrics: 'Metrics & ops',
   ipa: 'IPA Bridge',
 }
 
@@ -1567,9 +1576,9 @@ export const API_GAPS: readonly ApiGap[] = [
     body: 'Only tokens are populated today. The Analyze panel labels the missing sections instead of showing empty boxes.',
   },
   {
-    id: 'morphology-not-populated',
-    title: 'The morphology / forms fields **on an entry** are empty',
-    body: 'Re-verified: /word/pasian, /word/bang and /word/thei each return entry `forms` 0 and `morphology` 0, so those two entry fields collapse to a "not populated" note rather than a broken panel. This is *not* the /word/{w}/forms sub-resource, which is populated (9-20 rows at limit=20) and renders normally; the two are separate fields and must not be reported as one.',
+    id: 'word-entry-forms-empty',
+    title: 'The `forms` field **on a word entry** is still empty',
+    body: 'Re-verified 2026-12-22: /word/pasian returns entry `forms` [] while `morphology` (8 entries) and `grammar_usage` are populated and `sentence_frequency` is 4366 — the earlier "morphology not populated" record is stale; only the entry-level `forms` field remains empty, so it collapses to a "not populated" note rather than a broken panel. This is *not* the /word/{w}/forms sub-resource, which is populated (9 rows for pasian) and renders normally; the two are separate fields and must not be reported as one.',
   },
   {
     id: 'collocations-pmi-zero',
@@ -1580,11 +1589,6 @@ export const API_GAPS: readonly ApiGap[] = [
     id: 'review-stats-missing',
     title: '/review/stats is not available on the versioned API',
     body: 'Verified live: /api/v1/review/stats answers 404 {"detail":"Not found"}. The unversioned /review/stats 422s because /review/{item_id} swallows "stats". No review count is rendered anywhere in this app as if it were real; only the server-rendered /review/ page is linked.',
-  },
-  {
-    id: 'learning-assignments-empty',
-    title: '/learning/assistants and /learning/bindings are live but empty',
-    body: 'Verified live: both answer 200 with empty arrays and appear in /openapi.json. The Orchestra page shows "No assistant surfaces yet" for an empty list. A true 404 (route absent on an older deployment) still gets a separate "not available on this deployment" state — empty and missing must not share copy.',
   },
   {
     id: 'learning-run-anonymous-limit',
