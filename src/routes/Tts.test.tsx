@@ -3,9 +3,9 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { documentedPath } from '../lib/endpoints'
 
-const SOURCE = readFileSync(fileURLToPath(new URL('./TtsRegistry.tsx', import.meta.url)), 'utf8')
+const SOURCE = readFileSync(fileURLToPath(new URL('./TTS.tsx', import.meta.url)), 'utf8')
 
-/** `Tts.tsx` with comments stripped: prose must neither fail nor satisfy a code guard. */
+/** `TTS.tsx` with comments stripped: prose must neither fail nor satisfy a code guard. */
 const CODE = SOURCE.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')
 
 describe('TTS panel endpoint wiring', () => {
