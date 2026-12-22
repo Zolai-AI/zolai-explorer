@@ -202,16 +202,42 @@ export function useFillAllWords() {
 }
 
 /**
- * Read hook: every distinct dictionary headword, backed by `POST /word/fill-all`.
- * The morphology result carries one `word` per distinct word, so this is the
- * cheapest single source of the full headword list. Results are cached by
- * react-query (10 min stale) so the analyzer runs once per session rather than
- * on every navigation.
+ * Read hook: every distinct dictionary headword.
+ *
+ * Tries the static canonical headword list first (`/wordlists/az-headwords-canonical.json`),
+ * which ships pre-generated from `canonical_words` — no server-side morphology
+ * analysis, so the A–Z browser renders in milliseconds instead of waiting on
+ * `POST /word/fill-all`. Falls back to `fillAllWords` if the static file is
+ * unavailable (e.g. a deploy that hasn't rsynced it yet). Results are cached
+ * by react-query (10 min stale) so the list loads once per session.
  */
 export function useWordList(options: { staleTimeMs?: number } = {}) {
   return useQuery({
     queryKey: ['word', 'all'],
     queryFn: async () => {
+      try {
+        const res = await fetch('/wordlists/az-headwords-canonical.json')
+        if (res.ok) {
+          const data = await res.json()
+          if (
+            data &&
+            typeof data === 'object' &&
+            'letters' in data &&
+            data.letters !== null
+          ) {
+            const letters = data.letters as Record<
+              string,
+              { count: number; words: string[] }
+            >
+            const words = Object.values(letters)
+              .flatMap((letter) => letter.words ?? [])
+              .filter((w): w is string => typeof w === 'string' && w.length > 0)
+            return [...new Set(words)].sort((a, b) => a.localeCompare(b))
+          }
+        }
+      } catch {
+        // Fall through to fillAllWords below.
+      }
       const response = await fillAllWords()
       return extractHeadwords(response)
     },
