@@ -3,32 +3,96 @@
  */
 
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   Table, TableBody, TableCell, TableHeader, TableRow,
 } from '@/components/ui/table'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { Notice } from '@/components/Notice'
+import { ErrorState, failureDetail } from '@/components/ErrorState'
 import {
   fetchBots, createBot, startBot, stopBot, restartBot, deleteBot,
-
 } from '../api'
-import { useTelegramStore } from '../store'
 import { CreateBotSchema } from '../schemas'
+import { isApiError } from '@/lib/api'
+import { pathOf, signInPath } from '@/lib/routes'
 import { Plus, RefreshCw, Play, StopCircle } from 'lucide-react'
 import { toast } from 'sonner'
+
+/** The Badge variants bot statuses may wear — real variants only, never
+ *  hand-rolled palette classes cast through `as any`. */
+const STATUS_BADGE_VARIANT: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
+  running: 'default',
+  stopped: 'secondary',
+  starting: 'outline',
+  stopping: 'outline',
+  paused: 'outline',
+  error: 'destructive',
+}
 
 export function BotList() {
   const [isCreating, setIsCreating] = useState(false)
   const [newBotName, setNewBotName] = useState('')
   const [newBotToken, setNewBotToken] = useState('')
   const queryClient = useQueryClient()
-  const { bots, triggerRefresh } = useTelegramStore()
 
-  const { data: botsData, isLoading, error } = useQuery({
+  const { data: botsData, isLoading, error, refetch } = useQuery({
     queryKey: ['telegram', 'bots'],
     queryFn: fetchBots,
     refetchInterval: 10_000,
+  })
+
+  // Mutations are declared before any early return: a conditional hook after
+  // an error branch would change the hook count on the very retry transition
+  // this file offers, which React rejects.
+  const startMutation = useMutation({
+    mutationFn: ({ botId }: { botId: number }) => startBot(botId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['telegram', 'bots'] })
+      toast.success('Bot started')
+    },
+    onError: (err) => toast.error(failureDetail(err)),
+  })
+
+  const stopMutation = useMutation({
+    mutationFn: ({ botId }: { botId: number }) => stopBot(botId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['telegram', 'bots'] })
+      toast.success('Bot stopped')
+    },
+    onError: (err) => toast.error(failureDetail(err)),
+  })
+
+  const restartMutation = useMutation({
+    mutationFn: ({ botId }: { botId: number }) => restartBot(botId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['telegram', 'bots'] })
+      toast.success('Bot restarted')
+    },
+    onError: (err) => toast.error(failureDetail(err)),
+  })
+
+  const deleteMutation = useMutation({
+    mutationFn: ({ botId }: { botId: number }) => deleteBot(botId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['telegram', 'bots'] })
+      toast.success('Bot deleted')
+    },
+    onError: (err) => toast.error(failureDetail(err)),
+  })
+
+  const createMutation = useMutation({
+    mutationFn: (payload: { name: string; token: string }) => createBot(payload),
+    onSuccess: () => {
+      setIsCreating(false)
+      setNewBotName('')
+      setNewBotToken('')
+      queryClient.invalidateQueries({ queryKey: ['telegram', 'bots'] })
+      toast.success('Bot created')
+    },
+    onError: (err) => toast.error(failureDetail(err)),
   })
 
   if (isLoading) {
@@ -43,80 +107,50 @@ export function BotList() {
   }
 
   if (error) {
-    return (
-      <div className="p-4 text-center text-destructive">
-        <p>Failed to load bots: {String(error)}</p>
-        <Button onClick={() => triggerRefresh()}>Retry</Button>
-      </div>
-    )
-  }
-
-  const botsList = botsData ?? bots
-
-  const startMutation = useMutation({
-    mutationFn: ({ botId }: { botId: number }) => startBot(botId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['telegram', 'bots'] })
-      triggerRefresh()
-      toast.success('Bot started')
-    },
-    onError: (err: any) => toast.error(err.message || 'Failed to start bot'),
-  })
-
-  const stopMutation = useMutation({
-    mutationFn: ({ botId }: { botId: number }) => stopBot(botId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['telegram', 'bots'] })
-      triggerRefresh()
-      toast.success('Bot stopped')
-    },
-    onError: (err: any) => toast.error(err.message || 'Failed to stop bot'),
-  })
-
-  const restartMutation = useMutation({
-    mutationFn: ({ botId }: { botId: number }) => restartBot(botId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['telegram', 'bots'] })
-      triggerRefresh()
-      toast.success('Bot restarted')
-    },
-    onError: (err: any) => toast.error(err.message || 'Failed to restart bot'),
-  })
-
-  const deleteMutation = useMutation({
-    mutationFn: ({ botId }: { botId: number }) => deleteBot(botId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['telegram', 'bots'] })
-      triggerRefresh()
-      toast.success('Bot deleted')
-    },
-    onError: (err: any) => toast.error(err.message || 'Failed to delete bot'),
-  })
-
-  const createMutation = useMutation({
-    mutationFn: (payload: { name: string; token: string }) => createBot(payload),
-    onSuccess: () => {
-      setIsCreating(false)
-      setNewBotName('')
-      setNewBotToken('')
-      queryClient.invalidateQueries({ queryKey: ['telegram', 'bots'] })
-      triggerRefresh()
-      toast.success('Bot created')
-    },
-    onError: (err: any) => toast.error(err.message || 'Failed to create bot'),
-  })
-
-  const statusBadge = (status: string) => {
-    const variants: Record<string, string> = {
-      running: 'bg-green-100 text-green-800',
-      stopped: 'bg-slate-100 text-slate-800',
-      starting: 'bg-yellow-100 text-yellow-800',
-      stopping: 'bg-yellow-100 text-yellow-800',
-      paused: 'bg-blue-100 text-blue-800',
-      error: 'bg-red-100 text-red-800',
+    // 401 is a refused credential — the way back is sign-in, not a retry.
+    // 403 is the live one on this surface: the /telegram router requires the
+    // `telegram:read` / `telegram:write` scopes strictly, and admin /
+    // superadmin *account* scopes do not carry them yet (tracked in
+    // docs/OPEN-ISSUES.md) — say what is missing and name the workaround
+    // instead of an opaque failure. Everything else is the shared classifier.
+    if (isApiError(error) && error.needsKey) {
+      return (
+        <Notice
+          tone="warning"
+          title="Sign in to manage Telegram bots"
+          action={
+            <Button asChild size="sm">
+              <Link to={signInPath(pathOf('telegram'))}>Sign in…</Link>
+            </Button>
+          }
+        >
+          The API refused this request with <code className="font-mono">401</code> — the bot
+          list needs a credential the server recognises. Sign in with an admin account, or a
+          key carrying the <code className="font-mono">telegram:read</code> scope.
+        </Notice>
+      )
     }
-    return <Badge variant={(variants[status] || 'secondary') as any}>{status}</Badge>
+    if (isApiError(error) && error.status === 403) {
+      return (
+        <Notice tone="warning" title="This credential lacks the Telegram scope">
+          The API answered <code className="font-mono">403</code>: the bot list needs the{' '}
+          <code className="font-mono">telegram:read</code> scope, and admin / superadmin
+          account scopes do not carry it yet — tracked in{' '}
+          <code className="font-mono">docs/OPEN-ISSUES.md</code>. The working credential today
+          is an API key minted with <code className="font-mono">telegram:read</code> (or{' '}
+          <code className="font-mono">*</code>); retrying with the same credential cannot
+          change the answer.
+        </Notice>
+      )
+    }
+    return <ErrorState error={error} onRetry={() => void refetch()} />
   }
+
+  const botsList = botsData ?? []
+
+  const statusBadge = (status: string) => (
+    <Badge variant={STATUS_BADGE_VARIANT[status] ?? 'secondary'}>{status}</Badge>
+  )
 
   return (
     <div className="space-y-4">
@@ -136,7 +170,7 @@ export function BotList() {
             <Plus className="mr-2 h-4 w-4" /> New Bot
           </Button>
           <Button
-            onClick={() => triggerRefresh()}
+            onClick={() => void refetch()}
             variant="outline"
             size="sm"
           >

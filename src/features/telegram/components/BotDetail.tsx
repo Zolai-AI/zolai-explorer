@@ -12,13 +12,23 @@ import {
 } from '../api'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Empty } from '@/components/Empty'
+import { ErrorState, failureDetail } from '@/components/ErrorState'
+import { Notice } from '@/components/Notice'
+import { isApiError } from '@/lib/api'
 import { Play, StopCircle, RefreshCw } from 'lucide-react'
+import { toast } from 'sonner'
 
 export function BotDetail() {
   const { botId } = useParams<{ botId: string }>()
   const id = Number(botId)
 
-  const { data: bot, isLoading: botLoading } = useQuery({
+  const {
+    data: bot,
+    isLoading: botLoading,
+    error: botError,
+    refetch: refetchBot,
+  } = useQuery({
     queryKey: ['telegram', 'bot', id],
     queryFn: () => fetchBot(id),
     enabled: !!botId,
@@ -33,20 +43,17 @@ export function BotDetail() {
 
   const startMutation = useMutation({
     mutationFn: () => startBot(id),
-    onSuccess: () => {
-    },
+    onError: (err) => toast.error(failureDetail(err)),
   })
 
   const stopMutation = useMutation({
     mutationFn: () => stopBot(id),
-    onSuccess: () => {
-    },
+    onError: (err) => toast.error(failureDetail(err)),
   })
 
   const restartMutation = useMutation({
     mutationFn: () => restartBot(id),
-    onSuccess: () => {
-    },
+    onError: (err) => toast.error(failureDetail(err)),
   })
 
   if (botLoading || statsLoading) {
@@ -60,11 +67,31 @@ export function BotDetail() {
     )
   }
 
+  if (botError) {
+    // A 404 is the one honest "Bot not found". A 401 / 403 / 5xx is the
+    // shared classifier's job — never the not-found claim this panel used to
+    // make for every failure, which lied to a signed-out or scope-less admin.
+    if (isApiError(botError) && botError.status === 404) {
+      return (
+        <Empty
+          title="Bot not found"
+          hint="The API answered 404 for this bot id."
+        />
+      )
+    }
+    return <ErrorState error={botError} onRetry={() => void refetchBot()} />
+  }
+
   if (!bot) {
+    // No error and no data: the query never ran (this deep link carries no
+    // bot id the router recognises — see docs/OPEN-ISSUES.md) or has not
+    // answered. Say that, instead of claiming a specific bot is absent.
     return (
-      <div className="p-4 text-center text-destructive">
-        <p>Bot not found.</p>
-      </div>
+      <Notice tone="info" title="No bot loaded">
+        {botId
+          ? 'The bot query has not returned a bot for this id.'
+          : 'This view reached the bot detail without a bot id — open a bot from the list.'}
+      </Notice>
     )
   }
 

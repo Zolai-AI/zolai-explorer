@@ -8,7 +8,7 @@
  * Pagination on every list endpoint (limit/offset). No unbounded lists. No mock data.
  */
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import {
   ShieldCheck,
   Database,
@@ -16,6 +16,8 @@ import {
   SlidersHorizontal,
   List,
   Plus,
+  Edit,
+  BookOpen,
 } from 'lucide-react'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs'
 import { Card, CardHeader, CardTitle, CardContent } from '../components/Card'
@@ -55,10 +57,51 @@ import { formatCount } from '../lib/format'
 
 const ADMIN_LIMIT = 50
 
-export function Admin() {
-  const [activeTab, setActiveTab] = useState<'pos' | 'dictionary' | 'sentences' | 'meaning' | 'pairs' | 'db'>(
-    'dictionary',
+/** The six admin sections. `isAdminTab` narrows the Radix tab string to this
+ *  union, so no `as any` cast is needed on the value change. */
+const ADMIN_TABS = ['pos', 'dictionary', 'sentences', 'meaning', 'pairs', 'db'] as const
+type AdminTab = (typeof ADMIN_TABS)[number]
+
+function isAdminTab(value: string): value is AdminTab {
+  return (ADMIN_TABS as readonly string[]).includes(value)
+}
+
+/** The four review statuses the dictionary form may set — the same closed set
+ *  the `Select` offers, so the change handler narrows instead of casting. */
+const REVIEW_STATUSES = ['pending_review', 'verified', 'rejected', 'deleted'] as const
+type ReviewStatus = (typeof REVIEW_STATUSES)[number]
+
+function isReviewStatus(value: string): value is ReviewStatus {
+  return (REVIEW_STATUSES as readonly string[]).includes(value)
+}
+
+/** The two decisions the sentence-check form may record. */
+const VERIFY_DECISIONS = ['verified', 'rejected'] as const
+type VerifyDecision = (typeof VERIFY_DECISIONS)[number]
+
+function isVerifyDecision(value: string): value is VerifyDecision {
+  return (VERIFY_DECISIONS as readonly string[]).includes(value)
+}
+
+/** One row of an arbitrary admin table: the server returns whatever columns
+ *  the table has, so rows are string-keyed records — never `any`. */
+type DbRow = Record<string, unknown>
+
+/** One header shape for every form section, so the page reads as one surface
+ *  instead of four differently-marked spans. */
+function SectionHeader({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex items-center gap-2">
+      <span className="text-muted-foreground [&>svg]:size-4" aria-hidden>
+        {icon}
+      </span>
+      <span className="font-medium">{children}</span>
+    </div>
   )
+}
+
+export function Admin() {
+  const [activeTab, setActiveTab] = useState<AdminTab>('dictionary')
 
   return (
     <div className="space-y-4">
@@ -68,58 +111,55 @@ export function Admin() {
         icon={<ShieldCheck className="size-5" aria-hidden />}
       />
 
-      <Card>
-        <div className="p-4 space-y-4">
-          <div className="flex items-center gap-2">
-            <span className="font-medium">Section</span>
-            <Tabs
-              value={activeTab}
-              onValueChange={(value) => setActiveTab(value as any)}
-              className="w-full max-w-2xl"
-            >
-              <TabsList className="grid w-full">
-                <TabsTrigger value="pos" className="h-10 px-4">
-                  <SlidersHorizontal className="mr-2 size-4" aria-hidden /> POS
-                </TabsTrigger>
-                <TabsTrigger value="dictionary" className="h-10 px-4">
-                  <List className="mr-2 size-4" aria-hidden /> Dictionary
-                </TabsTrigger>
-                <TabsTrigger value="sentences" className="h-10 px-4">
-                  <FileText className="mr-2 size-4" aria-hidden /> Sentences
-                </TabsTrigger>
-                <TabsTrigger value="meaning" className="h-10 px-4">
-                  <Plus className="mr-2 size-4" aria-hidden /> Meaning
-                </TabsTrigger>
-                <TabsTrigger value="pairs" className="h-10 px-4">
-                  <Database className="mr-2 size-4" aria-hidden /> Pairs
-                </TabsTrigger>
-                <TabsTrigger value="db" className="h-10 px-4">
-                  <Database className="mr-2 size-4" aria-hidden /> DB View
-                </TabsTrigger>
-              </TabsList>
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => {
+          if (isAdminTab(value)) setActiveTab(value)
+        }}
+        className="w-full"
+      >
+        {/* Responsive grid: two columns at 375px, three at sm, one row of six
+            from lg — the trigger labels never compress into ellipses. */}
+        <TabsList className="grid h-auto w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-6">
+          <TabsTrigger value="pos" className="h-10 px-4">
+            <SlidersHorizontal className="mr-2 size-4" aria-hidden /> POS
+          </TabsTrigger>
+          <TabsTrigger value="dictionary" className="h-10 px-4">
+            <List className="mr-2 size-4" aria-hidden /> Dictionary
+          </TabsTrigger>
+          <TabsTrigger value="sentences" className="h-10 px-4">
+            <FileText className="mr-2 size-4" aria-hidden /> Sentences
+          </TabsTrigger>
+          <TabsTrigger value="meaning" className="h-10 px-4">
+            <Plus className="mr-2 size-4" aria-hidden /> Meaning
+          </TabsTrigger>
+          <TabsTrigger value="pairs" className="h-10 px-4">
+            <BookOpen className="mr-2 size-4" aria-hidden /> Pairs
+          </TabsTrigger>
+          <TabsTrigger value="db" className="h-10 px-4">
+            <Database className="mr-2 size-4" aria-hidden /> DB View
+          </TabsTrigger>
+        </TabsList>
 
-              <TabsContent value="pos" className="space-y-4 mt-4">
-                <AdminPos />
-              </TabsContent>
-              <TabsContent value="dictionary" className="space-y-4 mt-4">
-                <AdminDictionary />
-              </TabsContent>
-              <TabsContent value="sentences" className="space-y-4 mt-4">
-                <AdminSentences />
-              </TabsContent>
-              <TabsContent value="meaning" className="space-y-4 mt-4">
-                <AdminMeaning />
-              </TabsContent>
-              <TabsContent value="pairs" className="space-y-4 mt-4">
-                <AdminPairs />
-              </TabsContent>
-              <TabsContent value="db" className="space-y-4 mt-4">
-                <AdminDB />
-              </TabsContent>
-            </Tabs>
-          </div>
-        </div>
-      </Card>
+        <TabsContent value="pos" className="space-y-4 mt-4">
+          <AdminPos />
+        </TabsContent>
+        <TabsContent value="dictionary" className="space-y-4 mt-4">
+          <AdminDictionary />
+        </TabsContent>
+        <TabsContent value="sentences" className="space-y-4 mt-4">
+          <AdminSentences />
+        </TabsContent>
+        <TabsContent value="meaning" className="space-y-4 mt-4">
+          <AdminMeaning />
+        </TabsContent>
+        <TabsContent value="pairs" className="space-y-4 mt-4">
+          <AdminPairs />
+        </TabsContent>
+        <TabsContent value="db" className="space-y-4 mt-4">
+          <AdminDB />
+        </TabsContent>
+      </Tabs>
     </div>
   )
 }
@@ -175,10 +215,7 @@ function AdminPos() {
   return (
     <div className="space-y-4">
       <div className="border-t pt-4 space-y-3">
-        <div className="flex items-center gap-2">
-          <Plus className="size-4" aria-hidden />
-          <span className="font-medium">Create POS tag</span>
-        </div>
+        <SectionHeader icon={<Plus aria-hidden />}>Create POS tag</SectionHeader>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="space-y-1">
             <Label>Tag</Label>
@@ -228,9 +265,7 @@ function AdminDictionary() {
   const [offset, setOffset] = useState(0)
   const [entryId, setEntryId] = useState<number | null>(null)
   const [english, setEnglish] = useState('')
-  const [reviewStatus, setReviewStatus] = useState<'pending_review' | 'verified' | 'rejected' | 'deleted'>(
-    'pending_review',
-  )
+  const [reviewStatus, setReviewStatus] = useState<ReviewStatus>('pending_review')
   const [editError, setEditError] = useState<string | null>(null)
 
   const list = useAdminDictionaryList(50, offset)
@@ -271,24 +306,33 @@ function AdminDictionary() {
 
   return (
     <div className="space-y-4">
-      <DataTable
-        columns={columns}
-        rows={entries as DictionaryEntry[]}
-        rowKey={(row) => String(row.id ?? row.zolai)}
-        pageSize={50}
-        serverLimit={50}
-        rowsReach="limit"
-      />
-      {hasMore && entries.length > 0 && (
-        <div className="flex justify-center">
-          <Button variant="outline" onClick={() => setOffset((o) => o + 50)}>
-            Load more
-          </Button>
+      {list.isPending && entries.length === 0 ? (
+        <div className="space-y-4">
+          <Skeleton className="h-8 w-3/4" />
+          <Skeleton className="h-8 w-full" />
         </div>
+      ) : (
+        <>
+          <DataTable
+            columns={columns}
+            rows={entries as DictionaryEntry[]}
+            rowKey={(row) => String(row.id ?? row.zolai)}
+            pageSize={50}
+            serverLimit={50}
+            rowsReach="limit"
+          />
+          {hasMore && entries.length > 0 && (
+            <div className="flex justify-center">
+              <Button variant="outline" onClick={() => setOffset((o) => o + 50)}>
+                Load more
+              </Button>
+            </div>
+          )}
+        </>
       )}
 
       <div className="border-t pt-4 space-y-3">
-        <span className="font-medium">Edit entry (admin)</span>
+        <SectionHeader icon={<Edit aria-hidden />}>Edit entry (admin)</SectionHeader>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="space-y-1">
             <Label>Entry id</Label>
@@ -304,7 +348,12 @@ function AdminDictionary() {
           </div>
           <div className="space-y-1 flex items-end">
             <Label>Review status</Label>
-            <Select value={reviewStatus} onValueChange={(v) => setReviewStatus(v as any)}>
+            <Select
+              value={reviewStatus}
+              onValueChange={(v) => {
+                if (isReviewStatus(v)) setReviewStatus(v)
+              }}
+            >
               <SelectTrigger>
                 <SelectValue placeholder={reviewStatus} />
               </SelectTrigger>
@@ -348,7 +397,7 @@ function AdminSentences() {
   const [offset] = useState(0)
   const [reviewFilter, setReviewFilter] = useState<string | undefined>('pending_review')
   const [checkId, setCheckId] = useState<number | null>(null)
-  const [verifyStatus, setVerifyStatus] = useState<'verified' | 'rejected'>('verified')
+  const [verifyStatus, setVerifyStatus] = useState<VerifyDecision>('verified')
   const [notes, setNotes] = useState('')
   const [verifyError, setVerifyError] = useState<string | null>(null)
 
@@ -400,17 +449,24 @@ function AdminSentences() {
         </Select>
       </div>
 
-      <DataTable
-        columns={columns}
-        rows={entries as SentenceCheck[]}
-        rowKey={(row) => String(row.id)}
-        pageSize={50}
-        serverLimit={50}
-        rowsReach="limit"
-      />
+      {list.isPending && entries.length === 0 ? (
+        <div className="space-y-4">
+          <Skeleton className="h-8 w-3/4" />
+          <Skeleton className="h-8 w-full" />
+        </div>
+      ) : (
+        <DataTable
+          columns={columns}
+          rows={entries as SentenceCheck[]}
+          rowKey={(row) => String(row.id)}
+          pageSize={50}
+          serverLimit={50}
+          rowsReach="limit"
+        />
+      )}
 
       <div className="border-t pt-4 space-y-3">
-        <span className="font-medium">Verify / reject sentence check</span>
+        <SectionHeader icon={<FileText aria-hidden />}>Verify / reject sentence check</SectionHeader>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="space-y-1">
             <Label>Check id</Label>
@@ -422,7 +478,12 @@ function AdminSentences() {
           </div>
           <div className="space-y-1 flex items-end">
             <Label>Decision</Label>
-            <Select value={verifyStatus} onValueChange={(v) => setVerifyStatus(v as any)}>
+            <Select
+              value={verifyStatus}
+              onValueChange={(v) => {
+                if (isVerifyDecision(v)) setVerifyStatus(v)
+              }}
+            >
               <SelectTrigger>
                 <SelectValue placeholder={verifyStatus} />
               </SelectTrigger>
@@ -624,17 +685,24 @@ function AdminPairs() {
         </Select>
       </div>
 
-      <DataTable
-        columns={columns}
-        rows={entries as TranslationPair[]}
-        rowKey={(row) => String(row.id ?? row.source)}
-        pageSize={50}
-        serverLimit={50}
-        rowsReach="limit"
-      />
+      {list.isPending && entries.length === 0 ? (
+        <div className="space-y-4">
+          <Skeleton className="h-8 w-3/4" />
+          <Skeleton className="h-8 w-full" />
+        </div>
+      ) : (
+        <DataTable
+          columns={columns}
+          rows={entries as TranslationPair[]}
+          rowKey={(row) => String(row.id ?? row.source)}
+          pageSize={50}
+          serverLimit={50}
+          rowsReach="limit"
+        />
+      )}
 
       <div className="border-t pt-4 space-y-3">
-        <span className="font-medium">Add translation pair</span>
+        <SectionHeader icon={<BookOpen aria-hidden />}>Add translation pair</SectionHeader>
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
           <div className="space-y-1">
             <Label>Source</Label>
@@ -738,13 +806,22 @@ function AdminDB() {
               </div>
               {tblRows.items.length > 0 ? (
                 <DataTable
-                  columns={Object.keys(tblRows.items[0]).map((k) => ({
-                    key: k,
-                    header: k,
-                    cell: (row: any) => String(row[k] ?? ''),
-                  }))}
-                  rows={tblRows.items as any}
-                  rowKey={(row: any) => String(row.id ?? row[Object.keys(row)[0]])}
+                  columns={Object.keys(tblRows.items[0] ?? {}).map(
+                    (k): Column<DbRow> => ({
+                      key: k,
+                      header: k,
+                      cell: (row) => String(row[k] ?? ''),
+                    }),
+                  )}
+                  rows={tblRows.items}
+                  rowKey={(row) => {
+                    // The id column is a convention, not a guarantee — an
+                    // arbitrary table may not have one, so fall back to the
+                    // first key the server actually returned (and to an empty
+                    // key only when the row is genuinely empty).
+                    const firstKey = Object.keys(row)[0]
+                    return String(row.id ?? (firstKey === undefined ? '' : row[firstKey]))
+                  }}
                   pageSize={limit}
                   serverLimit={limit}
                   rowsReach="limit"
