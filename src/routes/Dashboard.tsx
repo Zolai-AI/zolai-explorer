@@ -193,12 +193,8 @@ export function Dashboard() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Zolai Core knowledge base"
-        description={
-          <>
-            Live counts from the deployed API, plus service health and the knowledge version the
-            container is serving.
-          </>
-        }
+        description="Live counts, health, and the knowledge version this API is serving."
+        hint="Tiles and tables come from the deployed API. A missing field is shown empty — this page does not invent a count."
         meta={
           <span className="flex flex-col items-start gap-1">
             {stats.data ? (

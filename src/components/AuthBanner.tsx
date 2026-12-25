@@ -80,11 +80,11 @@ export function AuthBanner() {
   }
 
   return (
-    <Alert className="relative mb-4 border-amber-500/40 bg-amber-500/5 pe-12">
+    <Alert className="relative mb-3 border-amber-500/40 bg-amber-500/5 pe-12">
       <ShieldAlert aria-hidden />
       <AlertTitle>{notice.title}</AlertTitle>
       <AlertDescription className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <span className="max-w-prose">{notice.body}</span>
+        <span className="max-w-prose text-pretty">{notice.body}</span>
         {notice.cta && (
           <Button asChild variant="outline" size="sm" className="max-lg:h-10">
             <Link to={signInPath(location.pathname)}>{notice.cta}</Link>

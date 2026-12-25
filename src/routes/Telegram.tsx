@@ -5,6 +5,8 @@
 import { BotList } from '@/features/telegram/components/BotList'
 import { BotDetail } from '@/features/telegram/components/BotDetail'
 import { useLocation } from 'react-router-dom'
+import { Bot } from 'lucide-react'
+import { PageHeader } from '../components/PageHeader'
 
 export function Telegram() {
   const location = useLocation()
@@ -13,14 +15,12 @@ export function Telegram() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Telegram Bots</h1>
-          <p className="text-muted-foreground text-sm">
-            Admin panel for managing Telegram bots connected to Zolai services.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title="Telegram bots"
+        icon={<Bot className="size-5" aria-hidden />}
+        description="Manage bots connected to Zolai services."
+        hint="Scoped to your server role. Bot tokens are write-only — this screen never echoes a pasted secret back."
+      />
 
       {showDetail && Number(botId) > 0 ? (
         <BotDetail />

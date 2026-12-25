@@ -114,14 +114,11 @@ function OrchestraHeader({ isAdmin }: { isAdmin: boolean }) {
       title="Orchestra"
       icon={<Network className="size-5" aria-hidden />}
       description={
-        <>
-          The learning agent team: who is registered, what each agent is tuned to, a live run of any
-          orchestrator task, and which assistants those agents are assigned to. Reads are public;
-          {isAdmin
-            ? ' your admin session can enable agents, retune thresholds and change assignments.'
-            : ' changing the team needs an admin key, so the roster below is read-only.'}
-        </>
+        isAdmin
+          ? 'Learning agent team. Your admin session can retune the roster.'
+          : 'Learning agent team. Reads are public; changing the team needs an admin key.'
       }
+      hint="Who is registered, what each agent is tuned to, a live run of any orchestrator task, and which assistants those agents are assigned to."
     />
   )
 }

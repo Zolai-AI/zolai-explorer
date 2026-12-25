@@ -29,6 +29,7 @@ import { apiPost } from '../lib/api'
 import { endpointPath } from '../lib/endpoints'
 import { ErrorState, failureDetail } from '../components/ErrorState'
 import { Card } from '../components/Card'
+import { PageHeader } from '../components/PageHeader'
 import { Empty } from '../components/Empty'
 import { Skeleton } from '../components/Skeleton'
 import { Alert, AlertDescription, AlertTitle } from '../components/ui/alert'
@@ -309,22 +310,21 @@ export function Contribute() {
        this page must not re-cap itself — the form and its reference cards sit
        side by side from `xl` rather than one narrow column centred in space. */
     <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-      <header className="xl:col-span-2">
-        <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight">
-          <FileText className="size-5 text-primary" aria-hidden />
-          Contribute to the dictionary
-        </h1>
-        <p className="mt-1 max-w-prose text-sm text-muted-foreground">
-          Help improve the Tedim Zolai (ZVS 2018) dictionary. Submissions go to the editorial review
-          queue before publication. No account required, and no role either — a role is what the API
-          lets your account read and write, never the price of a suggestion. If you want the
-          privileges,{' '}
-          <Link to={pathOf('requests')} className="underline underline-offset-2">
-            ask for one
-          </Link>
-          .
-        </p>
-      </header>
+      <PageHeader
+        className="xl:col-span-2"
+        title="Contribute to the dictionary"
+        icon={<FileText className="size-5" aria-hidden />}
+        description={
+          <>
+            No account required. Submissions go to the review queue. Privileges:{' '}
+            <Link to={pathOf('requests')} className="underline underline-offset-2">
+              ask for a role
+            </Link>
+            .
+          </>
+        }
+        hint="ZVS 2018 dictionary suggestions. A role is what the API lets your account read and write, never the price of a suggestion."
+      />
 
       {result && (
         <Alert variant={result.success ? 'default' : 'destructive'} className="xl:col-span-2">
