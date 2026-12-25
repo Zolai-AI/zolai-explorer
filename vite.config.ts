@@ -13,8 +13,17 @@ import tailwindcss from '@tailwindcss/vite'
  *
  * Dev requests for `/api/*` and `/health` are proxied to the API host, so the
  * relative default in `src/lib/api.ts` keeps local dev same-origin.
+ *
+ * One-port local mode: the Core API serves this app and `ZOLAI_SERVE_PORT` is
+ * the port the browser actually opens. HMR must target that port, not Vite's
+ * own listen port, otherwise the websocket misses the page origin.
  */
 const UPSTREAM = process.env.ZOLAI_UPSTREAM ?? 'https://api.zolai.space'
+const SERVE_PORT = Number(process.env.ZOLAI_SERVE_PORT || '')
+const hmr =
+  Number.isInteger(SERVE_PORT) && SERVE_PORT > 0
+    ? { protocol: 'ws' as const, clientPort: SERVE_PORT }
+    : undefined
 
 export default defineConfig({
   base: '/',
@@ -61,8 +70,10 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+    strictPort: true,
+    hmr,
     proxy: {
-      '/api': { target: UPSTREAM, changeOrigin: true, secure: true },
+      '/api': { target: UPSTREAM, changeOrigin: true, secure: true, ws: true },
       '/health': { target: UPSTREAM, changeOrigin: true, secure: true },
     },
   },
