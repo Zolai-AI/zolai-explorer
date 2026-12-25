@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  TTS_SYNTH_TIMEOUT_MS,
   fetchTtsGenerations,
   fetchTtsVoice,
   fetchTtsVoices,
+  synthesizeSpeech,
 } from './api'
 
 function json(body: unknown, status = 200): Response {
@@ -85,5 +87,78 @@ describe('fetchTtsGenerations — GET /api/v1/tts/generations', () => {
     const [url] = fetchMock.mock.calls.at(-1) as [string, RequestInit]
     expect(url).toBe('/api/v1/tts/generations?limit=10')
     expect(url).not.toContain('batch_id')
+  })
+})
+
+describe('synthesizeSpeech — POST /api/v1/tts/synthesize', () => {
+  it('POSTs the synthesis request and parses the response', async () => {
+    fetchMock.mockImplementation(async () =>
+      json({
+        success: true,
+        audio_url: '/api/v1/tts/audio/tts-x.wav',
+        duration_seconds: 3.1,
+        voice: 'zolai-default',
+        language: 'ctd',
+      }),
+    )
+
+    const res = await synthesizeSpeech({
+      text: 'Pasian in leitung a piangsak hi.',
+      voice: 'zolai-default',
+      language: 'ctd',
+      speed: 1.0,
+      format: 'wav',
+    })
+
+    const [url, init] = fetchMock.mock.calls.at(-1) as [string, RequestInit]
+    expect(url).toBe('/api/v1/tts/synthesize')
+    expect(init.method).toBe('POST')
+    expect(JSON.parse(init.body as string)).toMatchObject({
+      text: 'Pasian in leitung a piangsak hi.',
+      voice: 'zolai-default',
+      language: 'ctd',
+    })
+    expect(res.success).toBe(true)
+    expect(res.audio_url).toBe('/api/v1/tts/audio/tts-x.wav')
+  })
+
+  it('waits out the 85s synthesis window instead of the 15s default', async () => {
+    vi.useFakeTimers()
+    try {
+      let failure: unknown = null
+      let settled = false
+      fetchMock.mockImplementation(
+        async (_url: string, init: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            // Mimic slow CPU synthesis: never resolves on its own, only the
+            // request timeout aborts it.
+            init.signal?.addEventListener('abort', () => {
+              reject(new DOMException('The operation was aborted.', 'AbortError'))
+            })
+          }),
+      )
+
+      synthesizeSpeech({ text: 'x', voice: 'v', language: 'ctd', speed: 1, format: 'wav' }).then(
+        () => {
+          settled = true
+        },
+        (err: unknown) => {
+          failure = err
+          settled = true
+        },
+      )
+
+      // The old 15s default would have aborted here; the request must still
+      // be pending 20s in.
+      await vi.advanceTimersByTimeAsync(20_000)
+      expect(settled).toBe(false)
+
+      // Past the 85s window it must fail with an honest timeout, not hang.
+      await vi.advanceTimersByTimeAsync(TTS_SYNTH_TIMEOUT_MS)
+      expect(settled).toBe(true)
+      expect(failure).toMatchObject({ kind: 'timeout' })
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

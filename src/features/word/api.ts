@@ -273,15 +273,30 @@ export type SpeakWordResponse = {
   error?: string
 }
 
+/**
+ * Synthesis window for the word/IPA speak buttons. The default 15s request
+ * timeout aborted perfectly valid requests: MMS-TTS runs on CPU, so a single
+ * word can take ~5-15s (longer on a cold model load) and the server proxy
+ * cuts requests off at ~90s. 85s stays just under that proxy window so the
+ * client reports an honest timeout instead of an opaque gateway error.
+ * Measured 2026-12-20 on the deployed API: one sentence ~4-10s, 1,500 chars
+ * ~195s (that length exceeds any window; the UI warns about it).
+ */
+export const SPEAK_TIMEOUT_MS = 85_000
+
 /** Transport: POST /tts/synthesize — no path literal, uses the registry. */
 export async function speakWord(input: SpeakWordInput): Promise<SpeakWordResponse> {
-  return apiPost<SpeakWordResponse>(endpointPath('tts.synthesize'), {
-    text: input.text,
-    voice: input.voice ?? 'zolai-default',
-    language: input.language ?? 'ctd',
-    speed: input.speed ?? 1.0,
-    format: input.format ?? 'wav',
-  })
+  return apiPost<SpeakWordResponse>(
+    endpointPath('tts.synthesize'),
+    {
+      text: input.text,
+      voice: input.voice ?? 'zolai-default',
+      language: input.language ?? 'ctd',
+      speed: input.speed ?? 1.0,
+      format: input.format ?? 'wav',
+    },
+    { timeoutMs: SPEAK_TIMEOUT_MS },
+  )
 }
 
 /** Mutation hook: speak a word and receive a playable audio URL. */

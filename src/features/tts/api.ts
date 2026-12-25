@@ -95,8 +95,6 @@ export function useTtsGenerations(batchId: string | undefined, limit: number | u
   })
 }
 
-/* ------------------------------------------------------------------ stt */
-
 const STT_LANGUAGES_KEY = ['stt', 'languages'] as const
 
 /** `GET /api/v1/stt/languages` — supported STT languages. */
@@ -132,4 +130,52 @@ export function useSttTranscribe() {
     mutationFn: (body: { audio_url?: string; language?: string }) =>
       fetchSttTranscribe(body),
   })
+}
+
+/* ------------------------------------------------------------------ stt */
+
+// ===== Synthesis (POST /tts/synthesize) =====
+
+export interface SynthesisRequest {
+  text: string
+  voice: string
+  language: string
+  speed: number
+  format: string
+}
+
+export interface SynthesisResponse {
+  success: boolean
+  audio_url?: string
+  duration_seconds?: number
+  voice: string
+  language: string
+  error?: string
+}
+
+/**
+ * Synthesis window for the TTS Studio Synthesize button. Same reasoning as
+ * SPEAK_TIMEOUT_MS in the word feature: MMS-TTS runs on CPU (one sentence
+ * ~4-10s, long text grows linearly and the server proxy cuts off at ~90s),
+ * so the default 15s request timeout aborted valid requests. 85s stays just
+ * under the proxy window for an honest client-side timeout. Measured
+ * 2026-12-20 on the deployed API.
+ */
+export const TTS_SYNTH_TIMEOUT_MS = 85_000
+
+/**
+ * Transport: POST /tts/synthesize — plain async parse (exported so the
+ * node-env tests can assert method, path and body with a stubbed `fetch`).
+ * Synthesis is public (no credential required); the long timeout keeps the
+ * request alive through slow CPU inference instead of aborting at 15s.
+ */
+export async function synthesizeSpeech(
+  request: SynthesisRequest,
+  signal?: AbortSignal,
+): Promise<SynthesisResponse> {
+  return apiPost<SynthesisResponse>(
+    endpointPath('tts.synthesize'),
+    request,
+    { signal, timeoutMs: TTS_SYNTH_TIMEOUT_MS },
+  )
 }

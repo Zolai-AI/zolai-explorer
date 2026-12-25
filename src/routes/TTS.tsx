@@ -15,11 +15,17 @@ import { useQuery, useMutation } from '@tanstack/react-query'
 import {
   Play, Pause, Download, Mic, Loader2, Settings, Speaker, ScrollText, Volume2,
 } from 'lucide-react'
-import { apiGet, apiPost, API_ORIGIN, isApiError } from '../lib/api'
+import { apiGet, API_ORIGIN, isApiError } from '../lib/api'
 import { documentedPath, endpointPath } from '../lib/endpoints'
 import { pathOf, signInPath } from '../lib/routes'
 import { formatCount } from '../lib/format'
-import { useTtsGenerations, useTtsVoice, useTtsVoices } from '../features/tts/api'
+import {
+  synthesizeSpeech,
+  useTtsGenerations,
+  useTtsVoice,
+  useTtsVoices,
+  type SynthesisRequest,
+} from '../features/tts/api'
 import { Button } from '../components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select'
@@ -51,23 +57,6 @@ interface TTSStatus {
   supported_formats: string[]
 }
 
-interface SynthesisRequest {
-  text: string
-  voice: string
-  language: string
-  speed: number
-  format: string
-}
-
-interface SynthesisResponse {
-  success: boolean
-  audio_url?: string
-  duration_seconds?: number
-  voice: string
-  language: string
-  error?: string
-}
-
 interface AudioPlayerState {
   playing: boolean
   progress: number
@@ -89,11 +78,6 @@ const GENERATIONS_LIMIT_DEFAULT = 50
 
 async function fetchStatus(): Promise<TTSStatus> {
   const res = await apiGet<TTSStatus>(endpointPath('tts.health'))
-  return res
-}
-
-async function synthesize(request: SynthesisRequest): Promise<SynthesisResponse> {
-  const res = await apiPost<SynthesisResponse>(endpointPath('tts.synthesize'), request)
   return res
 }
 
@@ -229,7 +213,7 @@ function SynthesisTab({ online }: { online: boolean }) {
   const audioRef = useRef<HTMLAudioElement>(null)
 
   const synthesizeMutation = useMutation({
-    mutationFn: synthesize,
+    mutationFn: (req: SynthesisRequest) => synthesizeSpeech(req),
     onSuccess: (data) => {
       setLastError(null)
       if (data.success && data.audio_url) {
@@ -246,7 +230,14 @@ function SynthesisTab({ online }: { online: boolean }) {
       }
     },
     onError: (error: Error) => {
-      setLastError(error.message)
+      // Synthesis runs on CPU and can outlast the request window; say so
+      // plainly instead of pointing at credentials (the endpoint is public).
+      const timedOut = isApiError(error) && error.kind === 'timeout'
+      setLastError(
+        timedOut
+          ? 'Synthesis did not finish in time (85s window). Long text takes minutes on CPU — try a shorter passage, or retry once to warm the model.'
+          : error.message,
+      )
       toast.error('Synthesis failed', { description: error.message })
     },
   })
@@ -284,6 +275,14 @@ function SynthesisTab({ online }: { online: boolean }) {
             className="resize-y"
           />
           <p className="text-xs text-muted-foreground">{text.length}/5000 characters</p>
+          {text.trim().length > 400 && (
+            <p className="text-xs text-amber-600 dark:text-amber-500">
+              Long text is synthesized on the CPU and takes proportionally
+              longer (a measured 1,500 characters took ~3 minutes). Requests
+              beyond the server&apos;s ~90-second window fail; for long
+              passages, synthesize sentence by sentence.
+            </p>
+          )}
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -345,7 +344,7 @@ function SynthesisTab({ online }: { online: boolean }) {
           {synthesizeMutation.isPending ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Synthesizing...
+              Synthesizing... (long text can take minutes)
             </>
           ) : (
             <>
@@ -359,7 +358,7 @@ function SynthesisTab({ online }: { online: boolean }) {
           <Alert variant="destructive" className="mt-3">
             <AlertTitle>Synthesis failed</AlertTitle>
             <AlertDescription>
-              {lastError} Check the Status tab for the service state, or try again.
+              {lastError} Try again, shorten the text, or switch voices.
             </AlertDescription>
             <Button onClick={handleRetry} size="sm">
               Try again
@@ -545,7 +544,6 @@ function GenerationsTab() {
   }
 
   const generationList = generations.data?.generations ?? []
-
   return (
     <Card>
       <CardHeader>
