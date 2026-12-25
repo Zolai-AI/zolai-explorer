@@ -162,12 +162,8 @@ export function Data() {
       <PageHeader
         title="Data and service"
         icon={<Database className="size-5" aria-hidden />}
-        description={
-          <>
-            Every collection the deployed container reports, the knowledge version it is serving, and
-            the health of the process behind it.
-          </>
-        }
+        description="Collections, knowledge version, and process health."
+        hint="Every count comes from the deployed container. This page does not invent a total the API did not return."
         meta={
           /* Currency of the governing payload — the collections table. The
              "Refresh all" action above re-runs all three queries; this line

@@ -9,6 +9,7 @@ import {
   useUpsertProvider,
 } from '../features/settings/api'
 import { Card } from '../components/Card'
+import { PageHeader } from '../components/PageHeader'
 import { Empty } from '../components/Empty'
 import { describeError, ErrorPanel, failureDetail } from '../components/ErrorState'
 import { Skeleton } from '../components/Skeleton'
@@ -52,18 +53,12 @@ export function Settings() {
 
   return (
     <div className="flex flex-col gap-5">
-      <header>
-        <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight">
-          <Settings2 className="size-5 text-primary" aria-hidden />
-          Provider settings
-        </h1>
-        <p className="mt-1 max-w-prose text-sm text-muted-foreground">
-          Admin-only surface: the AI-provider catalog behind the assistant and agent, issue / rotate /
-          revoke for the API keys those panels authenticate with, and the accounts that can sign in
-          with a password. Stored secrets are masked by the server — this screen only ever sees a
-          plaintext value once, in the dialog that minted it.
-        </p>
-      </header>
+      <PageHeader
+        title="Provider settings"
+        icon={<Settings2 className="size-5" aria-hidden />}
+        description="Admin catalog, API keys, and password accounts."
+        hint="Stored secrets are masked by the server. This screen only ever sees a plaintext key once, in the dialog that minted it."
+      />
 
       {providers.isPending ? (
         <Card title="Catalog" subtitle="GET /admin/ai-providers">

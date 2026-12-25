@@ -242,8 +242,7 @@ export function ProviderModelSelect({
                 <Button
                   type="button"
                   variant="outline"
-                  size="sm"
-                  className="max-lg:h-10"
+                  className="h-10 w-full sm:w-auto"
                   disabled={disabled || catalog.isFetching}
                   onClick={runRefetch}
                 >
@@ -255,8 +254,7 @@ export function ProviderModelSelect({
                   <Button
                     type="button"
                     variant="outline"
-                    size="sm"
-                    className="max-lg:h-10"
+                    className="h-10 w-full sm:w-auto"
                     disabled={disabled || refresh.isPending || value.provider === ''}
                     onClick={runRefresh}
                   >

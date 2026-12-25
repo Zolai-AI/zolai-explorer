@@ -126,8 +126,8 @@ export function Requests() {
       <PageHeader
         title="Requests"
         icon={<ShieldCheck className="size-5" aria-hidden />}
-        description="Ask for a role your account does not hold, and — for a superadmin — decide the asks other accounts have made."
-        meta="A role is granted by a person, never by a form: this page records the ask, and a superadmin applies it through the one guarded role writer."
+        description="Ask for a role, or decide asks if you are a superadmin."
+        hint="A role is granted by a person, never by a form. This page records the ask, and a superadmin applies it through the one guarded role writer. Contributing needs no role."
       />
 
       {/* The one thing a visitor is most likely to have gotten wrong: that
@@ -432,7 +432,7 @@ function QueueCard({
       actions={
         <Select value={status} onValueChange={(value) => onStatus(value as StatusFilter)}>
           <SelectTrigger
-            className="h-10 w-[172px]"
+            className="h-10 w-full sm:w-[172px]"
             aria-label="Filter the queue by status"
           >
             <SelectValue />
@@ -553,7 +553,7 @@ function DecisionDialog({ request, onClose }: { request: RoleRequest | null; onC
               value={decision}
               onValueChange={(value) => setDecision(value as 'approve' | 'reject')}
             >
-              <SelectTrigger id="decision-choice" className="h-10 w-[200px]">
+              <SelectTrigger id="decision-choice" className="h-10 w-full sm:w-[200px]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

@@ -12,8 +12,17 @@
  */
 
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { apiGet, apiPost } from '../../lib/api'
+import { apiGet, apiPost, LONG_RUNNING_TIMEOUT_MS } from '../../lib/api'
 import { clampLimit, endpointPath } from '../../lib/endpoints'
+import { playableAudioUrl } from '../../lib/ttsAudio'
+import {
+  invalidateTtsCache,
+  lookupTtsCache,
+  peekCachedClip,
+  putTtsCache,
+  type TtsCacheParams,
+  type TtsCachedClip,
+} from '../../lib/ttsCache'
 import {
   SttLanguagesSchema,
   SttTranscribeSchema,
@@ -27,6 +36,7 @@ import {
   type TtsVoice,
   type TtsVoiceList,
 } from '../../lib/schemas'
+import { speakWord, type SpeakWordInput, type SpeakWordResponse } from '../word/api'
 
 const VOICES_KEY = ['tts', 'voices'] as const
 const GENERATIONS_KEY = ['tts', 'generations'] as const
@@ -113,22 +123,161 @@ export function useSttLanguages() {
   })
 }
 
-/** `POST /api/v1/stt/transcribe` — transcribe audio to Zolai text. */
+export type SttTranscribeInput = {
+  audio: Blob
+  filename?: string
+  language?: string
+}
+
+export class AudioDownloadError extends Error {
+  readonly status: number
+
+  constructor(status: number) {
+    super(`Could not download audio (${status})`)
+    this.name = 'AudioDownloadError'
+    this.status = status
+  }
+}
+
+/** Load a caller-supplied audio URL into a Blob the transcribe route accepts. */
+export async function fetchAudioBlob(url: string, signal?: AbortSignal): Promise<Blob> {
+  const response = await fetch(url, { signal, credentials: 'omit', mode: 'cors' })
+  if (!response.ok) {
+    throw new AudioDownloadError(response.status)
+  }
+  return response.blob()
+}
+
+function isAudioGone(err: unknown): boolean {
+  return err instanceof AudioDownloadError && err.status === 404
+}
+
+export type ResolvedSpeak = {
+  success: boolean
+  playableUrl?: string
+  blobUrl?: string | null
+  audioUrl?: string
+  duration_seconds?: number
+  fromCache: boolean
+  error?: string
+}
+
+async function storeRemoteClip(
+  params: TtsCacheParams,
+  audioUrl: string,
+  durationSeconds: number | null | undefined,
+): Promise<TtsCachedClip> {
+  const remotePlayableUrl = playableAudioUrl(audioUrl)
+  try {
+    const blob = await fetchAudioBlob(remotePlayableUrl)
+    return putTtsCache(params, {
+      audioUrl,
+      blob,
+      durationSeconds: durationSeconds ?? null,
+      remotePlayableUrl,
+    })
+  } catch (err) {
+    if (isAudioGone(err)) throw err
+    // CORS or a transient GET failure: keep the remote URL so playback can still try it.
+    return putTtsCache(params, {
+      audioUrl,
+      blob: null,
+      durationSeconds: durationSeconds ?? null,
+      remotePlayableUrl,
+    })
+  }
+}
+
+function clipResult(clip: TtsCachedClip, fromCache: boolean): ResolvedSpeak {
+  return {
+    success: true,
+    playableUrl: clip.playableUrl,
+    blobUrl: clip.blobUrl,
+    audioUrl: clip.audioUrl,
+    duration_seconds: clip.durationSeconds ?? undefined,
+    fromCache,
+  }
+}
+
+/**
+ * Sync memory hit for the Speak click path. Stored clips replay from the
+ * server WAV URL; a later miss still goes through `resolveCachedSpeak`.
+ */
+export function peekCachedSpeak(input: SpeakWordInput): TtsCachedClip | undefined {
+  const hit = peekCachedClip(input)
+  if (hit?.blob && hit.playableUrl) return hit
+  return undefined
+}
+
+/**
+ * Resolve a playable clip: memory/IDB blob hit skips synthesis; a URL-only hit
+ * whose GET 404s is dropped and regenerated; a miss POSTs `/tts/synthesize`.
+ */
+export async function resolveCachedSpeak(
+  input: SpeakWordInput,
+  options: { bypassCache?: boolean } = {},
+): Promise<ResolvedSpeak> {
+  if (!options.bypassCache) {
+    const cached = await lookupTtsCache(input)
+    if (cached?.blob && cached.playableUrl) {
+      return clipResult(cached, true)
+    }
+    if (cached?.audioUrl) {
+      try {
+        const stored = await storeRemoteClip(input, cached.audioUrl, cached.durationSeconds)
+        return clipResult(stored, true)
+      } catch (err) {
+        if (!isAudioGone(err)) throw err
+        await invalidateTtsCache(input)
+      }
+    }
+  }
+
+  const result: SpeakWordResponse = await speakWord(input)
+  if (!result.success || !result.audio_url) {
+    return {
+      success: false,
+      fromCache: false,
+      error: result.error ?? 'Synthesis returned no audio.',
+    }
+  }
+
+  try {
+    const stored = await storeRemoteClip(input, result.audio_url, result.duration_seconds)
+    return clipResult(stored, false)
+  } catch (err) {
+    if (isAudioGone(err)) {
+      return {
+        success: false,
+        fromCache: false,
+        error: 'Synthesis returned an audio URL that could not be downloaded.',
+      }
+    }
+    throw err
+  }
+}
+
+/** `POST /api/v1/stt/transcribe` — multipart upload (`audio` file + `language`). */
 export async function fetchSttTranscribe(
-  body: { audio_url?: string; language?: string },
+  input: SttTranscribeInput,
   signal?: AbortSignal,
 ): Promise<SttTranscribe> {
+  const form = new FormData()
+  form.set('audio', input.audio, input.filename ?? 'audio.wav')
+  form.set('language', input.language ?? 'ctd')
   return parseOrThrow(
     SttTranscribeSchema,
-    await apiPost<SttTranscribe>(endpointPath('stt.transcribe'), body, { signal }),
+    await apiPost<unknown>(endpointPath('stt.transcribe'), form, {
+      signal,
+      timeoutMs: LONG_RUNNING_TIMEOUT_MS,
+    }),
     'stt transcribe',
   )
 }
 
 export function useSttTranscribe() {
   return useMutation({
-    mutationFn: (body: { audio_url?: string; language?: string }) =>
-      fetchSttTranscribe(body),
+    mutationFn: (input: SttTranscribeInput) => fetchSttTranscribe(input),
   })
 }
 

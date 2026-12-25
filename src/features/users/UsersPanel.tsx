@@ -365,8 +365,7 @@ function UserRow({
           {actorIsSuperadmin || !isAdminOrAbove(user.role) ? (
             <Button
               variant="outline"
-              size="sm"
-              className="max-lg:h-10"
+              className="h-10"
               disabled={busy}
               onClick={() => request(toggleAction(user))}
             >
@@ -390,8 +389,7 @@ function UserRow({
           )}
           <Button
             variant="outline"
-            size="sm"
-            className="max-lg:h-10"
+            className="h-10"
             disabled={busy}
             onClick={onChangePassword}
           >
@@ -400,8 +398,7 @@ function UserRow({
           </Button>
           <Button
             variant="outline"
-            size="sm"
-            className="max-lg:h-10"
+            className="h-10"
             disabled={busy}
             onClick={() => request('revoke-sessions')}
           >

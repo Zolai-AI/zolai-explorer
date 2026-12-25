@@ -24,7 +24,7 @@
     "@hookform/resolvers": "5.9.1",
     "@tanstack/react-query": "5.104.1",
     "@tanstack/react-table": "9.2.4",
-    "@zolai/ai-kit": "link:@zolai/ai-kit",
+    "@zolai/ai-kit": "file:../zolai-ai-kit-ssh",
     "class-variance-authority": "0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",

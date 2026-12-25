@@ -120,13 +120,8 @@ export function Rag() {
       <PageHeader
         title="RAG retrieval"
         icon={<MessageSquareQuote className="size-5" aria-hidden />}
-        description={
-          <>
-            Retrieval-augmented generation endpoint. The context and citations are real corpus rows;
-            the answer is written by the provider configured on the server, from those rows only.
-            With no provider the server returns the evidence itself and says so.
-          </>
-        }
+        description="Ask a question. Context and citations are corpus rows."
+        hint="The answer is written by the provider configured on the server, from those rows only. With no provider the server returns the evidence itself and says so. The snippet count is fixed at 10 by the server."
       />
 
       {data &&

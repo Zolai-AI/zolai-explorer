@@ -151,7 +151,8 @@ export function Playground() {
       <PageHeader
         icon={<Zap className="size-4" aria-hidden />}
         title="Playground"
-        description="Test prompts, vibes, and generation settings against the live assistant API."
+        description="Try prompts and generation settings against the live assistant."
+        hint="A retrieval_only reply means no model ran. The panel names the provider only when the API reports one."
       />
 
       <div className="grid gap-4 lg:grid-cols-[360px_minmax(0,1fr)]">
@@ -160,10 +161,10 @@ export function Playground() {
             <div className="flex flex-col gap-4">
               {isAdmin && (
                 <div className="flex items-center gap-2">
-                  <Button type="button" size="sm" variant={activeMode === 'public' ? 'default' : 'outline'} onClick={() => setMode('public')}>
+                  <Button type="button" variant={activeMode === 'public' ? 'default' : 'outline'} onClick={() => setMode('public')}>
                     Public
                   </Button>
-                  <Button type="button" size="sm" variant={activeMode === 'admin' ? 'default' : 'outline'} onClick={() => setMode('admin')}>
+                  <Button type="button" variant={activeMode === 'admin' ? 'default' : 'outline'} onClick={() => setMode('admin')}>
                     Admin
                   </Button>
                 </div>
@@ -218,7 +219,7 @@ export function Playground() {
                       setTemperature(event.target.value === '' ? '' : Math.min(2, Math.max(0, Number(event.target.value))))
                     }
                     placeholder="server default"
-                    className="h-9"
+                    className="h-10"
                   />
                 </Field>
                 <Field>
@@ -234,7 +235,7 @@ export function Playground() {
                       setMaxTokens(event.target.value === '' ? '' : Math.min(8000, Math.max(1, Number(event.target.value))))
                     }
                     placeholder="server default"
-                    className="h-9"
+                    className="h-10"
                   />
                 </Field>
               </div>
@@ -270,15 +271,15 @@ export function Playground() {
                   )}
                 </div>
               ))}
-              <div className="mt-1 flex items-center gap-2">
+              <div className="mt-1 flex flex-col gap-2 sm:flex-row sm:items-end">
                 <Input
                   value={templateName}
                   onChange={(event) => setTemplateName(event.target.value)}
                   placeholder="Name this prompt…"
                   aria-label="Template name"
-                  className="h-8 flex-1 text-xs"
+                  className="h-10 flex-1 text-xs"
                 />
-                <Button type="button" size="sm" variant="outline" className="max-lg:h-10" onClick={saveTemplate} disabled={!templateName.trim() || !input.trim()}>
+                <Button type="button" variant="outline" className="h-10 w-full sm:w-auto" onClick={saveTemplate} disabled={!templateName.trim() || !input.trim()}>
                   <Save className="size-3.5" aria-hidden />
                   Save
                 </Button>

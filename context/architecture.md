@@ -35,6 +35,7 @@
 
 - **Application database**: N/A — source: package.json, README.md. The API and `data/zolai.db` are maintained in `zolai-core` (source: AGENTS.md).
 - **Browser storage**: API key in `localStorage` under `zolai.apiKey`; session token in `sessionStorage` under `zolai.session` (source: README.md, AGENTS.md).
+- **TTS clip cache**: synthesized WAVs keyed by text/voice/language/speed/format live in IndexedDB (`zolai.ttsCache`); Speak plays the stored server WAV and keeps the blob as a load fallback so the same clip is not regenerated (source: `src/lib/ttsCache.ts`).
 - **Static assets**: `dist/` is rsync'd to `/var/www/zolai-studio` and served by nginx (source: README.md, AGENTS.md).
 - **React Query cache**: runtime response cache; minted secrets are deliberately not React Query mutations (source: AGENTS.md).
 
@@ -54,7 +55,7 @@
 | **Database** | N/A — source: package.json | API and database live in zolai-core | package.json, AGENTS.md |
 | **Object Storage** | N/A — source: README.md | No bucket in this repo | README.md |
 | **CDN** | N/A — source: README.md | Served from the studio host, not a CDN config | README.md |
-| **Caching** | TanStack Query | One hook per endpoint; dataUpdatedAt drives freshness copy | AGENTS.md, src tree |
+| **Caching** | TanStack Query + TTS IndexedDB | Query cache for API reads; `src/lib/ttsCache.ts` stores synthesized clips | AGENTS.md, src tree |
 | **Queue / Async** | N/A — source: package.json | No queue dependency | package.json |
 | **Rate Limiting** | N/A — source: AGENTS.md | Enforced by the server; distinct failure copy in UI | AGENTS.md |
 | **Load Balancing** | N/A — source: README.md | nginx serves a single static root | README.md |

@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { KeyRound, LogIn, ShieldCheck, UserCheck, Eye, EyeOff } from 'lucide-react'
 import { useApiKey } from '../components/KeyDialog'
 import { Card } from '../components/Card'
+import { PageHeader } from '../components/PageHeader'
 import { Notice } from '../components/Notice'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
@@ -173,17 +174,20 @@ export function Login() {
 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-5">
-      <header>
-        <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight">
-          <KeyRound className="size-5 text-primary" aria-hidden />
-          {signInTitle(mode, hasKey)}
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {mode === 'password'
-            ? 'Sign in with the username and password an admin created for you. The server returns a session token for this browser tab only; the role comes from your scopes, never from this screen.'
-            : 'A key is the other credential: the server derives your role from its scopes, never from this screen. Paste one and this page asks the API who you are before it stores anything.'}
-        </p>
-      </header>
+      <PageHeader
+        title={signInTitle(mode, hasKey)}
+        icon={<KeyRound className="size-5" aria-hidden />}
+        description={
+          mode === 'password'
+            ? 'Username and password from an admin. The role comes from the server.'
+            : 'Paste a key. This page asks the API who you are before it stores anything.'
+        }
+        hint={
+          mode === 'password'
+            ? 'The server returns a session token for this browser tab only. The role comes from your scopes, never from this screen.'
+            : 'The server derives your role from the key’s scopes, never from this screen. A 200 with no key prefix means the key was rejected and nothing is stored.'
+        }
+      />
 
       {/* Card 1: API Key verification — only while this surface is on screen. */}
       {mode === 'api-key' && (
@@ -247,7 +251,7 @@ export function Login() {
           )}
 
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="submit" className="max-lg:h-11" disabled={keyBusy}>
+            <Button type="submit" className="h-11" disabled={keyBusy}>
               <LogIn aria-hidden />
               {keyBusy ? 'Verifying…' : 'Verify and sign in'}
             </Button>
@@ -255,7 +259,7 @@ export function Login() {
               <Button
                 type="button"
                 variant="outline"
-                className="max-lg:h-11"
+                className="h-11"
                 onClick={leaveKey}
                 disabled={keyBusy}
               >
@@ -382,7 +386,7 @@ export function Login() {
             )}
 
             <div className="flex flex-wrap items-center gap-2">
-              <Button type="submit" className="max-lg:h-11" disabled={pwdBusy}>
+              <Button type="submit" className="h-11" disabled={pwdBusy}>
                 <LogIn aria-hidden />
                 {pwdBusy ? 'Signing in…' : 'Sign in'}
               </Button>
@@ -395,7 +399,7 @@ export function Login() {
                 <Button
                   type="button"
                   variant="outline"
-                  className="max-lg:h-11"
+                  className="h-11"
                   onClick={leaveSession}
                   disabled={pwdBusy}
                 >

@@ -16,7 +16,6 @@ import { DataTable, type Column } from '../components/DataTable'
 import { Empty } from '../components/Empty'
 import { PageHeader } from '../components/PageHeader'
 import { Button } from '../components/ui/button'
-import { Input } from '../components/ui/input'
 import { Label } from '../components/ui/label'
 import {
   Select,
@@ -113,37 +112,49 @@ export function Sentences() {
     <div className="space-y-4">
       <PageHeader
         title="Sentences"
-        description="Check Zolai sentences against ZVS 2018 orthography, SOV word order, and Gemini judgement. View all translation pairs below."
+        description="Check Zolai sentences against ZVS 2018. Pairs are listed below."
+        hint="Checks orthography, SOV word order, and Gemini judgement. Results are stored with review_status pending_review — never auto-verified."
         icon={<FileText className="size-5" aria-hidden />}
       />
 
       <Card>
         <div className="p-4 space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="space-y-2">
-              <Label>Zolai sentence</Label>
+          <form
+            className="grid grid-cols-1 gap-4 sm:grid-cols-2"
+            onSubmit={(event) => {
+              event.preventDefault()
+              void handleCheck()
+            }}
+          >
+            <div className="flex min-w-0 flex-col gap-2">
+              <Label htmlFor="sentence-zolai">Zolai sentence</Label>
               <Textarea
+                id="sentence-zolai"
                 value={zolaiText}
                 onChange={(e) => setZolaiText(e.target.value)}
                 placeholder="Pasian in vantung a piangsak hi."
                 rows={3}
+                className="min-h-24 resize-y field-sizing-fixed"
               />
             </div>
-            <div className="space-y-2">
-              <Label>English translation (optional)</Label>
-              <Input
+            <div className="flex min-w-0 flex-col gap-2">
+              <Label htmlFor="sentence-english">English translation (optional)</Label>
+              <Textarea
+                id="sentence-english"
                 value={englishText}
                 onChange={(e) => setEnglishText(e.target.value)}
                 placeholder="God lives in heaven."
+                rows={3}
+                className="min-h-24 resize-y field-sizing-fixed"
               />
             </div>
-            <div className="space-y-2">
-              <Label>Direction</Label>
+            <div className="flex min-w-0 flex-col gap-2">
+              <Label htmlFor="sentence-direction">Direction</Label>
               <Select
                 value={direction}
                 onValueChange={(v) => setDirection(v as 'zo-en' | 'en-zo' | 'both')}
               >
-                <SelectTrigger>
+                <SelectTrigger id="sentence-direction" className="w-full">
                   <SelectValue placeholder={direction} />
                 </SelectTrigger>
                 <SelectContent>
@@ -153,17 +164,20 @@ export function Sentences() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-2 flex h-full">
+            <div className="flex min-w-0 flex-col gap-2">
+              <Label className="invisible max-sm:hidden" aria-hidden>
+                Direction
+              </Label>
               <Button
-                onClick={handleCheck}
+                type="submit"
                 disabled={check.isPending || !zolaiText.trim()}
                 className="w-full"
               >
                 {check.isPending ? 'Checking…' : 'Check sentence'}
-                <Sparkles className="ml-2 size-4" aria-hidden />
+                <Sparkles className="size-4" aria-hidden />
               </Button>
             </div>
-          </div>
+          </form>
 
           {result && (
             <Card className="mt-4 border-l-4 border-l-primary">
@@ -223,11 +237,12 @@ export function Sentences() {
         <div className="p-4 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
             <PageHeader
+              heading="h2"
               title="All Translation Pairs"
               description={formatCount(total) + ' sentence checks stored'}
               icon={<List className="size-5" aria-hidden />}
             />
-            <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+            <div className="form-toolbar">
               <Select
                 value={listFilter}
                 onValueChange={(v) => {
@@ -235,7 +250,7 @@ export function Sentences() {
                   setListOffset(0)
                 }}
               >
-                <SelectTrigger>
+                <SelectTrigger className="w-full sm:w-auto" aria-label="Review status">
                   <SelectValue placeholder={listFilter} />
                 </SelectTrigger>
                 <SelectContent>
@@ -252,7 +267,7 @@ export function Sentences() {
                   setListOffset(0)
                 }}
               >
-                <SelectTrigger>
+                <SelectTrigger className="w-full sm:w-auto" aria-label="Direction">
                   <SelectValue placeholder={listDirection} />
                 </SelectTrigger>
                 <SelectContent>
@@ -261,7 +276,7 @@ export function Sentences() {
                   <SelectItem value="en-zo">EN → ZO</SelectItem>
                 </SelectContent>
               </Select>
-              <Button onClick={() => list.refetch()} disabled={list.isPending}>
+              <Button onClick={() => list.refetch()} disabled={list.isPending} className="w-full sm:w-auto">
                 <RefreshCw className="size-4" /> Refresh
               </Button>
             </div>

@@ -163,7 +163,8 @@ export function Agent() {
       <PageHeader
         title="Agent"
         icon={<Workflow className="size-5" aria-hidden />}
-        description="Goal-driven research loop: evidence gathering, draft, ZVS 2018 review, then ship. Every step below is what the server recorded — nothing is inferred."
+        description="Goal-driven research loop. Every step is what the server recorded."
+        hint="Evidence gathering, draft, ZVS 2018 review, then ship. Unreached phases stay pending — they are not marked failed. Learn queues hypothesis candidates only; it does not write a canonical table."
       />
 
       <Card

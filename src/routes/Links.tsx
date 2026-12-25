@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { AlertTriangle, Check, Copy, ExternalLink, FileCode2, Link2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card } from '../components/Card'
+import { PageHeader } from '../components/PageHeader'
 import { Alert, AlertDescription, AlertTitle } from '../components/ui/alert'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
@@ -61,18 +62,12 @@ const PROJECT_LINKS = [
 export function Links() {
   return (
     <div className="flex flex-col gap-5">
-      <header>
-        <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight">
-          <Link2 className="size-5 text-primary" aria-hidden />
-          API surface
-        </h1>
-        <p className="mt-1 max-w-prose text-sm text-muted-foreground">
-          Every endpoint this app actually calls, generated from one registry
-          that also builds the request URLs —
-          plus the server-rendered pages that are link-out only, and an honest list of what the
-          deployment does not do yet.
-        </p>
-      </header>
+      <PageHeader
+        title="API surface"
+        icon={<Link2 className="size-5" aria-hidden />}
+        description="Every endpoint this app actually calls, plus known gaps."
+        hint="The table is generated from the same registry that builds the request URLs. Server-rendered pages are link-out only. The gap list is what the deployment does not do yet."
+      />
 
       <Card
         title="Endpoints consumed by this app"

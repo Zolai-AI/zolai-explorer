@@ -173,7 +173,6 @@ export function KeyDialog({
                 <Button
                   type="button"
                   variant="ghost"
-                  size="sm"
                   className="text-muted-foreground max-lg:h-10"
                   // No stored key → nothing to clear; an enabled button here
                   // would advertise an action that does nothing.

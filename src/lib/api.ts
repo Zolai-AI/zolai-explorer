@@ -228,7 +228,8 @@ export async function apiFetch<T>(path: string, options: ApiRequestOptions = {})
     const auth = authHeaderEntry()
     if (auth) headers[auth[0]] = auth[1]
   }
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  const multipart = typeof FormData !== 'undefined' && body instanceof FormData
+  if (body !== undefined && !multipart) headers['Content-Type'] = 'application/json'
 
   const controller = new AbortController()
   let timedOut = false
@@ -248,7 +249,7 @@ export async function apiFetch<T>(path: string, options: ApiRequestOptions = {})
     response = await fetch(url, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : multipart ? body : JSON.stringify(body),
       signal: controller.signal,
       credentials: 'omit',
       mode: 'cors',

@@ -8,6 +8,8 @@ import { HealthObserver } from './HealthObserver'
 import { KeyDialog } from './KeyDialog'
 import { CommandPalette } from './CommandPalette'
 import { Button } from './ui/button'
+import { Hint } from './Hint'
+import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip'
 import {
   Sheet,
   SheetContent,
@@ -100,27 +102,34 @@ export function AppShell() {
       >
         {/* Collapse toggle at TOP — always visible, never scrolled away */}
         <div className="border-b p-1.5 flex-shrink-0">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={toggleCollapsed}
-            className="h-9 w-full justify-start gap-2 px-2 text-xs text-muted-foreground"
-            aria-pressed={collapsed}
-            // The icon-only form has no visible text, so the accessible name has
-            // to come from aria-label; the expanded form's label ("Collapse") is
-            // a substring of it, which keeps WCAG 2.5.3 satisfied. A native title
-            // would be invisible to keyboard and touch and fails 1.4.13.
-            aria-label={collapsed ? 'Expand the sidebar' : 'Collapse the sidebar to icons'}
-          >
-            {collapsed ? (
-              <PanelLeftOpen className="size-4 shrink-0" aria-hidden />
-            ) : (
-              <>
-                <PanelLeftClose className="size-4 shrink-0" aria-hidden />
-                <span className="truncate">Collapse</span>
-              </>
-            )}
-          </Button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={toggleCollapsed}
+                className="h-9 w-full justify-start gap-2 px-2 text-xs text-muted-foreground"
+                aria-pressed={collapsed}
+                // The icon-only form has no visible text, so the accessible name has
+                // to come from aria-label; the expanded form's label ("Collapse") is
+                // a substring of it, which keeps WCAG 2.5.3 satisfied. A native title
+                // would be invisible to keyboard and touch and fails 1.4.13.
+                aria-label={collapsed ? 'Expand the sidebar' : 'Collapse the sidebar to icons'}
+              >
+                {collapsed ? (
+                  <PanelLeftOpen className="size-4 shrink-0" aria-hidden />
+                ) : (
+                  <>
+                    <PanelLeftClose className="size-4 shrink-0" aria-hidden />
+                    <span className="truncate">Collapse</span>
+                  </>
+                )}
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="right">
+              {collapsed ? 'Expand the sidebar' : 'Collapse the sidebar to icons'}
+            </TooltipContent>
+          </Tooltip>
         </div>
 
         {/* Navigation content — scrolls independently, toggle stays pinned at top */}
@@ -174,16 +183,16 @@ export function AppShell() {
           </div>
         </main>
 
-        <footer className="border-t px-4 py-4 text-xs leading-relaxed text-muted-foreground sm:px-6">
-          {/* The rule spans the page; the sentence does not — uncapped it ran
-              the full desktop width as a single line. */}
-          <p className="max-w-prose">
-            Zolai Explorer — read-mostly studio for the Zolai Core API; role-gated writes go
-            through the credential you sign in with. Language ground truth is ZVS 2018: SOV word
-            order, ergative <span className="font-mono">in</span>,{' '}
-            <span className="font-mono">kei</span> negation. Both the assistant and{' '}
-            <span className="font-mono">/rag</span> name the provider · model that wrote an answer;
-            with no provider they return the retrieved evidence and say so on the panel.
+        <footer className="border-t px-3 py-3 text-xs leading-relaxed text-muted-foreground sm:px-5">
+          <p className="flex max-w-prose flex-wrap items-center gap-1">
+            Zolai Studio · ZVS 2018 · SOV · ergative <span className="font-mono">in</span> ·{' '}
+            <span className="font-mono">kei</span> negation
+            <Hint label="Studio language and honesty rules">
+              Read-mostly workbench for the Zolai Core API. Role-gated writes go through the
+              credential you sign in with. The assistant and <span className="font-mono">/rag</span>{' '}
+              name the provider · model that wrote an answer; with no provider they return the
+              retrieved evidence and say so on the panel.
+            </Hint>
           </p>
         </footer>
       </div>

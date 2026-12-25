@@ -72,7 +72,8 @@ export function POS() {
     <div className="space-y-4">
       <PageHeader
         title="POS"
-        description="Part-of-speech registry — controlled vocabulary of Zolai tags. Admin can create and update tags."
+        description="Controlled vocabulary of Zolai POS tags."
+        hint="Admins can create and update tags. The list is whatever the API returns — this page does not invent tags."
         icon={<ShieldCheck className="size-5" aria-hidden />}
       />
 
@@ -85,53 +86,58 @@ export function POS() {
               <span className="font-medium">Add POS tag (admin)</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              <div className="space-y-1">
-                <Label>Tag</Label>
+              <div className="form-field">
+                <Label htmlFor="pos-tag">Tag</Label>
                 <Input
+                  id="pos-tag"
                   value={tag}
                   onChange={(e) => setTag(e.target.value)}
                   placeholder="e.g. n"
                 />
               </div>
-              <div className="space-y-1">
-                <Label>Label</Label>
+              <div className="form-field">
+                <Label htmlFor="pos-label">Label</Label>
                 <Input
+                  id="pos-label"
                   value={label}
                   onChange={(e) => setLabel(e.target.value)}
                   placeholder="e.g. Noun"
                 />
               </div>
-              <div className="space-y-1">
-                <Label>ZVS example</Label>
+              <div className="form-field">
+                <Label htmlFor="pos-zvs">ZVS example</Label>
                 <Input
+                  id="pos-zvs"
                   value={zvsExample}
                   onChange={(e) => setZvsExample(e.target.value)}
                   placeholder="e.g. pasian"
                 />
               </div>
-              <div className="space-y-1 flex items-end">
-                <Label>Active</Label>
+              <div className="form-field">
+                <Label htmlFor="pos-active">Active</Label>
                 <Input
+                  id="pos-active"
                   type="number"
                   value={active}
                   onChange={(e) => setActive(Number(e.target.value) || 1)}
                   min={0}
                   max={1}
-                  className="w-12"
                 />
               </div>
             </div>
-            <div className="space-y-1">
-              <Label>Description</Label>
+            <div className="form-field">
+              <Label htmlFor="pos-description">Description</Label>
               <Input
+                id="pos-description"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Part of speech description"
               />
             </div>
-            <div className="space-y-1">
-              <Label>Example gloss</Label>
+            <div className="form-field">
+              <Label htmlFor="pos-gloss">Example gloss</Label>
               <Input
+                id="pos-gloss"
                 value={exampleGloss}
                 onChange={(e) => setExampleGloss(e.target.value)}
                 placeholder="English gloss of example"

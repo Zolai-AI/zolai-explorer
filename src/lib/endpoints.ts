@@ -1109,7 +1109,9 @@ export const ENDPOINTS: readonly EndpointSpec[] = [
     limitDefault: null,
     limitMax: null,
     limit: 'none',
-    note: 'Public: transcribe audio to Zolai text via the zolai-STT integration.',
+    note:
+      'Public: transcribe an uploaded audio file (`audio` multipart field, `language` form field). ' +
+      'JSON `audio_url` is not accepted. When `service_available` is false the response is honest: empty `text` and a `note`.',
   },
   // ─── Dictionary (public read, admin write) ──────────────────────────
   {
@@ -1599,5 +1601,10 @@ export const API_GAPS: readonly ApiGap[] = [
     id: 'auth-warn-mode',
     title: 'Authentication is in warn mode',
     body: 'Verified live via GET /auth/me: mode is "warn" (not enforce). Public reads stay open; privileged routes still 401 without a credential. The shell banner is sourced from that mode field so it nags only while warn and anonymous — flip to enforce and the 401s become the signal instead.',
+  },
+  {
+    id: 'stt-not-wired',
+    title: '/stt/languages reports `service_available: false`',
+    body: 'Verified live: GET /api/v1/stt/languages lists ctd, en and my but `service_available` is false. POST /api/v1/stt/transcribe requires a multipart `audio` file, not a JSON `audio_url`. The STT panel uploads a file, shows the server `note`, and does not invent a transcript.',
   },
 ] as const
