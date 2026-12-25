@@ -115,6 +115,22 @@
 }
 
 /*
+ * Form layout helpers — one baseline for labelled controls and toolbars.
+ * Call sites keep their own grids; these only stop one-off pixel hacks.
+ */
+@utility form-field {
+  @apply flex min-w-0 flex-col gap-2;
+}
+
+@utility form-toolbar {
+  @apply flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-end;
+}
+
+@utility form-spacer-label {
+  @apply invisible hidden text-sm leading-none font-medium sm:block;
+}
+
+/*
  ---break---
  */
 @theme inline {

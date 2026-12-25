@@ -28,6 +28,7 @@ import { PageHeader } from '../components/PageHeader'
 import { Skeleton } from '../components/Skeleton'
 import { Button } from '../components/ui/button'
 import { Input } from '../components/ui/input'
+import { Textarea } from '../components/ui/textarea'
 import { Label } from '../components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select'
 import { Badge } from '../components/ui/badge'
@@ -107,7 +108,8 @@ export function Admin() {
     <div className="space-y-4">
       <PageHeader
         title="Admin"
-        description="Full control: dictionary, sentences, POS, pairs, feedback, DB view. All writes admin-only."
+        description="Dictionary, sentences, POS, pairs, feedback, and DB view."
+        hint="All writes on this page are admin-only. The role comes from the server, never from this screen."
         icon={<ShieldCheck className="size-5" aria-hidden />}
       />
 
@@ -217,30 +219,30 @@ function AdminPos() {
       <div className="border-t pt-4 space-y-3">
         <SectionHeader icon={<Plus aria-hidden />}>Create POS tag</SectionHeader>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="space-y-1">
-            <Label>Tag</Label>
-            <Input value={tag} onChange={(e) => setTag(e.target.value)} placeholder="e.g. n" />
+          <div className="form-field">
+            <Label htmlFor="admin-pos-tag">Tag</Label>
+            <Input id="admin-pos-tag" value={tag} onChange={(e) => setTag(e.target.value)} placeholder="e.g. n" />
           </div>
-          <div className="space-y-1">
-            <Label>Label</Label>
-            <Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="e.g. Noun" />
+          <div className="form-field">
+            <Label htmlFor="admin-pos-label">Label</Label>
+            <Input id="admin-pos-label" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="e.g. Noun" />
           </div>
-          <div className="space-y-1">
-            <Label>ZVS example</Label>
-            <Input value={zvsExample} onChange={(e) => setZvsExample(e.target.value)} placeholder="e.g. pasian" />
+          <div className="form-field">
+            <Label htmlFor="admin-pos-zvs">ZVS example</Label>
+            <Input id="admin-pos-zvs" value={zvsExample} onChange={(e) => setZvsExample(e.target.value)} placeholder="e.g. pasian" />
           </div>
-          <div className="space-y-1 flex items-end">
-            <Label>Active</Label>
-            <Input type="number" value={active} onChange={(e) => setActive(Number(e.target.value) || 1)} min={0} max={1} className="w-12" />
+          <div className="form-field">
+            <Label htmlFor="admin-pos-active">Active</Label>
+            <Input id="admin-pos-active" type="number" value={active} onChange={(e) => setActive(Number(e.target.value) || 1)} min={0} max={1} />
           </div>
         </div>
-        <div className="space-y-1">
-          <Label>Description</Label>
-          <Input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Description" />
+        <div className="form-field">
+          <Label htmlFor="admin-pos-description">Description</Label>
+          <Input id="admin-pos-description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Description" />
         </div>
-        <div className="space-y-1">
-          <Label>Example gloss</Label>
-          <Input value={exampleGloss} onChange={(e) => setExampleGloss(e.target.value)} placeholder="English gloss" />
+        <div className="form-field">
+          <Label htmlFor="admin-pos-gloss">Example gloss</Label>
+          <Input id="admin-pos-gloss" value={exampleGloss} onChange={(e) => setExampleGloss(e.target.value)} placeholder="English gloss" />
         </div>
         <Button onClick={handleCreate} disabled={create.isPending || !tag.trim() || !label.trim()}>
           {create.isPending ? 'Creating…' : 'Create tag'}
@@ -334,27 +336,28 @@ function AdminDictionary() {
       <div className="border-t pt-4 space-y-3">
         <SectionHeader icon={<Edit aria-hidden />}>Edit entry (admin)</SectionHeader>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="space-y-1">
-            <Label>Entry id</Label>
+          <div className="form-field">
+            <Label htmlFor="admin-dict-id">Entry id</Label>
             <Input
+              id="admin-dict-id"
               type="number"
               value={entryId ?? ''}
               onChange={(e) => setEntryId(Number(e.target.value) || null)}
             />
           </div>
-          <div className="space-y-1">
-            <Label>English</Label>
-            <Input value={english} onChange={(e) => setEnglish(e.target.value)} />
+          <div className="form-field">
+            <Label htmlFor="admin-dict-english">English</Label>
+            <Input id="admin-dict-english" value={english} onChange={(e) => setEnglish(e.target.value)} />
           </div>
-          <div className="space-y-1 flex items-end">
-            <Label>Review status</Label>
+          <div className="form-field">
+            <Label htmlFor="admin-dict-review">Review status</Label>
             <Select
               value={reviewStatus}
               onValueChange={(v) => {
                 if (isReviewStatus(v)) setReviewStatus(v)
               }}
             >
-              <SelectTrigger>
+              <SelectTrigger id="admin-dict-review" className="w-full">
                 <SelectValue placeholder={reviewStatus} />
               </SelectTrigger>
               <SelectContent>
@@ -366,18 +369,22 @@ function AdminDictionary() {
             </Select>
           </div>
         </div>
-        <div className="space-y-1">
-          <Label>Entry id to delete</Label>
-          <Input
-            type="number"
-            value={entryId ?? ''}
-            onChange={(e) => setEntryId(Number(e.target.value) || null)}
-            placeholder="id to delete"
-          />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+          <div className="form-field">
+            <Label htmlFor="admin-dict-delete-id">Entry id to delete</Label>
+            <Input
+              id="admin-dict-delete-id"
+              type="number"
+              value={entryId ?? ''}
+              onChange={(e) => setEntryId(Number(e.target.value) || null)}
+              placeholder="id to delete"
+            />
+          </div>
           <Button
             onClick={() => entryId && handleDelete(entryId)}
             disabled={!entryId}
             variant="destructive"
+            className="w-full sm:w-auto"
           >
             Delete entry
           </Button>
@@ -434,19 +441,21 @@ function AdminSentences() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2">
-        <Label>Review status filter</Label>
-        <Select value={reviewFilter ?? ''} onValueChange={(v) => setReviewFilter(v || undefined)}>
-          <SelectTrigger>
-            <SelectValue placeholder={reviewFilter ?? 'all'} />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="">All</SelectItem>
-            <SelectItem value="pending_review">Pending</SelectItem>
-            <SelectItem value="verified">Verified</SelectItem>
-            <SelectItem value="rejected">Rejected</SelectItem>
-          </SelectContent>
-        </Select>
+      <div className="form-toolbar">
+        <div className="form-field sm:w-56">
+          <Label htmlFor="admin-sentence-filter">Review status filter</Label>
+          <Select value={reviewFilter ?? ''} onValueChange={(v) => setReviewFilter(v || undefined)}>
+            <SelectTrigger id="admin-sentence-filter" className="w-full">
+              <SelectValue placeholder={reviewFilter ?? 'all'} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="">All</SelectItem>
+              <SelectItem value="pending_review">Pending</SelectItem>
+              <SelectItem value="verified">Verified</SelectItem>
+              <SelectItem value="rejected">Rejected</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       {list.isPending && entries.length === 0 ? (
@@ -467,24 +476,25 @@ function AdminSentences() {
 
       <div className="border-t pt-4 space-y-3">
         <SectionHeader icon={<FileText aria-hidden />}>Verify / reject sentence check</SectionHeader>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="space-y-1">
-            <Label>Check id</Label>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="form-field">
+            <Label htmlFor="admin-check-id">Check id</Label>
             <Input
+              id="admin-check-id"
               type="number"
               value={checkId ?? ''}
               onChange={(e) => setCheckId(Number(e.target.value) || null)}
             />
           </div>
-          <div className="space-y-1 flex items-end">
-            <Label>Decision</Label>
+          <div className="form-field">
+            <Label htmlFor="admin-check-decision">Decision</Label>
             <Select
               value={verifyStatus}
               onValueChange={(v) => {
                 if (isVerifyDecision(v)) setVerifyStatus(v)
               }}
             >
-              <SelectTrigger>
+              <SelectTrigger id="admin-check-decision" className="w-full">
                 <SelectValue placeholder={verifyStatus} />
               </SelectTrigger>
               <SelectContent>
@@ -494,9 +504,9 @@ function AdminSentences() {
             </Select>
           </div>
         </div>
-        <div className="space-y-1">
-          <Label>Reviewer notes</Label>
-          <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Notes" />
+        <div className="form-field">
+          <Label htmlFor="admin-check-notes">Reviewer notes</Label>
+          <Input id="admin-check-notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Notes" />
         </div>
         <Button onClick={handleVerify} disabled={verify.isPending || !checkId}>
           {verify.isPending ? 'Deciding…' : 'Decide'}
@@ -671,18 +681,20 @@ function AdminPairs() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2">
-        <Label>Direction filter</Label>
-        <Select value={direction ?? ''} onValueChange={(v) => setDirection(v || undefined)}>
-          <SelectTrigger>
-            <SelectValue placeholder={direction ?? 'all'} />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="">All</SelectItem>
-            <SelectItem value="zo-en">ZO → EN</SelectItem>
-            <SelectItem value="en-zo">EN → ZO</SelectItem>
-          </SelectContent>
-        </Select>
+      <div className="form-toolbar">
+        <div className="form-field sm:w-56">
+          <Label htmlFor="admin-pairs-direction">Direction filter</Label>
+          <Select value={direction ?? ''} onValueChange={(v) => setDirection(v || undefined)}>
+            <SelectTrigger id="admin-pairs-direction" className="w-full">
+              <SelectValue placeholder={direction ?? 'all'} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="">All</SelectItem>
+              <SelectItem value="zo-en">ZO → EN</SelectItem>
+              <SelectItem value="en-zo">EN → ZO</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       {list.isPending && entries.length === 0 ? (
@@ -703,22 +715,38 @@ function AdminPairs() {
 
       <div className="border-t pt-4 space-y-3">
         <SectionHeader icon={<BookOpen aria-hidden />}>Add translation pair</SectionHeader>
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-          <div className="space-y-1">
-            <Label>Source</Label>
-            <Input value={source} onChange={(e) => setSource(e.target.value)} placeholder="Zolai sentence" />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="form-field">
+            <Label htmlFor="admin-pair-source">Source</Label>
+            <Textarea
+              id="admin-pair-source"
+              value={source}
+              onChange={(e) => setSource(e.target.value)}
+              placeholder="Zolai sentence"
+              rows={3}
+              className="min-h-24 resize-y field-sizing-fixed"
+            />
           </div>
-          <div className="space-y-1">
-            <Label>Target</Label>
-            <Input value={target} onChange={(e) => setTarget(e.target.value)} placeholder="English translation" />
+          <div className="form-field">
+            <Label htmlFor="admin-pair-target">Target</Label>
+            <Textarea
+              id="admin-pair-target"
+              value={target}
+              onChange={(e) => setTarget(e.target.value)}
+              placeholder="English translation"
+              rows={3}
+              className="min-h-24 resize-y field-sizing-fixed"
+            />
           </div>
-          <div className="space-y-1 flex items-end">
-            <Label>Confidence</Label>
-            <Input value={conf} onChange={(e) => setConf(e.target.value)} placeholder="0.0" className="w-20" />
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="form-field">
+            <Label htmlFor="admin-pair-conf">Confidence</Label>
+            <Input id="admin-pair-conf" value={conf} onChange={(e) => setConf(e.target.value)} placeholder="0.0" />
           </div>
-          <div className="space-y-1">
-            <Label>Reference</Label>
-            <Input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="e.g. GEN 1:1" />
+          <div className="form-field">
+            <Label htmlFor="admin-pair-ref">Reference</Label>
+            <Input id="admin-pair-ref" value={ref} onChange={(e) => setRef(e.target.value)} placeholder="e.g. GEN 1:1" />
           </div>
         </div>
         <Button onClick={handleAdd} disabled={add.isPending || !source.trim() || !target.trim()}>
@@ -748,31 +776,33 @@ function AdminDB() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2">
-        <Label>Table</Label>
-        <Select
-          value={selectedTable ?? ''}
-          onValueChange={(v) => {
-            setSelectedTable(v || null)
-            setOffset(0)
-          }}
-        >
-          <SelectTrigger>
-            <SelectValue placeholder={selectedTable ?? 'choose a table'} />
-          </SelectTrigger>
-          <SelectContent>
-            {(tablesList.data?.tables ?? []).map((t) => (
-              <SelectItem key={t} value={t}>
-                {t}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+      <div className="form-toolbar">
+        <div className="form-field sm:min-w-64">
+          <Label htmlFor="admin-db-table">Table</Label>
+          <Select
+            value={selectedTable ?? ''}
+            onValueChange={(v) => {
+              setSelectedTable(v || null)
+              setOffset(0)
+            }}
+          >
+            <SelectTrigger id="admin-db-table" className="w-full">
+              <SelectValue placeholder={selectedTable ?? 'choose a table'} />
+            </SelectTrigger>
+            <SelectContent>
+              {(tablesList.data?.tables ?? []).map((t) => (
+                <SelectItem key={t} value={t}>
+                  {t}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       {selectedTable && (
         <>
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <span className="font-medium">
               Rows in <code className="font-mono">{selectedTable}</code>
             </span>
@@ -780,7 +810,7 @@ function AdminDB() {
               setLimit(Number(v))
               setOffset(0)
             }}>
-              <SelectTrigger className="w-16">
+              <SelectTrigger className="w-full sm:w-24" aria-label="Rows per page">
                 <SelectValue placeholder={String(limit)} />
               </SelectTrigger>
               <SelectContent>

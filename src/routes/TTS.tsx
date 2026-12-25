@@ -39,6 +39,7 @@ import { MetaList } from '../components/MetaList'
 import { Notice } from '../components/Notice'
 import { RawJson } from '../components/RawJson'
 import { Skeleton } from '../components/Skeleton'
+import { PageHeader } from '../components/PageHeader'
 
 // ===== Types =====
 
@@ -201,7 +202,14 @@ function AudioPlayer({ src, onEnded, audioRef }: {
         }}
       />
       <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={togglePlay} disabled={!state.src}>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="max-lg:size-10"
+          onClick={togglePlay}
+          disabled={!state.src}
+          aria-label={state.playing ? 'Pause' : 'Play'}
+        >
           {state.playing ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
         </Button>
         <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
@@ -287,19 +295,19 @@ function SynthesisTab({ online }: { online: boolean }) {
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
+          <div className="form-field">
             <Label>Voice</Label>
-            <p className="flex min-h-10 items-center gap-2 text-sm">
+            <p className="flex min-h-8 max-lg:min-h-10 items-center gap-2 text-sm">
               <code className="font-mono">{DEFAULT_VOICE}</code>
               <span className="text-xs text-muted-foreground">
                 resolved by the API for the selected language
               </span>
             </p>
           </div>
-          <div className="space-y-2">
+          <div className="form-field">
             <Label htmlFor="language">Language</Label>
             <Select value={language} onValueChange={setLanguage} disabled={synthesizeMutation.isPending}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger id="language" className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="ctd">Tedim Zolai / Zolai / Zomi (ctd)</SelectItem>
                 <SelectItem value="en">English (en)</SelectItem>
@@ -326,10 +334,10 @@ function SynthesisTab({ online }: { online: boolean }) {
           />
         </div>
 
-        <div className="space-y-2">
+        <div className="form-field">
           <Label htmlFor="format">Output Format</Label>
           <Select value={format} onValueChange={setFormat} disabled={synthesizeMutation.isPending}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectTrigger id="format" className="w-full"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="wav">WAV (uncompressed)</SelectItem>
             </SelectContent>
@@ -553,16 +561,14 @@ function GenerationsTab() {
           <ScrollText className="h-5 w-5" />
           Generation Log
         </CardTitle>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <p className="text-sm text-muted-foreground">
             Member-gated, read-only —{' '}
             <code className="font-mono">{documentedPath('tts.generations.list')}</code> ·{' '}
             {formatCount(generations.data?.count ?? 0)} logged
           </p>
-          <div className="flex items-center gap-2">
-            <Label htmlFor="generations-limit" className="text-xs text-muted-foreground">
-              Limit
-            </Label>
+          <div className="form-field sm:w-28">
+            <Label htmlFor="generations-limit">Limit</Label>
             <Input
               id="generations-limit"
               type="number"
@@ -573,7 +579,7 @@ function GenerationsTab() {
                 const n = Number.parseInt(e.target.value, 10)
                 if (Number.isFinite(n) && n >= 1 && n <= 500) setLimit(n)
               }}
-              className="h-9 w-20 text-xs"
+              className="w-full"
             />
           </div>
         </div>
@@ -701,24 +707,24 @@ export function TTS() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">TTS Studio</h1>
-          <p className="text-muted-foreground">Text-to-speech synthesis for Tedim Zolai</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className={`px-2 py-1 text-xs rounded-full ${status.status === 'ok' ? 'bg-green-500/20 text-green-500' : 'bg-red-500/20 text-red-500'}`}>
-            {status.status === 'ok' ? '● Online' : '● Offline'}
-          </span>
-        </div>
-      </div>
+      <PageHeader
+        title="TTS Studio"
+        icon={<Volume2 className="size-5" aria-hidden />}
+        description="Text-to-speech for Tedim Zolai."
+        hint="Synthesis is public. The voice registry and generation log need a signed-in credential; an anonymous caller sees a sign-in notice on those tabs, not an empty list."
+        actions={
+          <Badge variant={online ? 'default' : 'destructive'}>
+            {online ? 'Online' : 'Offline'}
+          </Badge>
+        }
+      />
 
       <Tabs defaultValue="synthesize" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="synthesize">Synthesize</TabsTrigger>
-          <TabsTrigger value="voices">Voices</TabsTrigger>
-          <TabsTrigger value="generations">Generations</TabsTrigger>
-          <TabsTrigger value="status">Status</TabsTrigger>
+        <TabsList className="h-auto max-lg:min-h-10">
+          <TabsTrigger value="synthesize" className="max-lg:h-10">Synthesize</TabsTrigger>
+          <TabsTrigger value="voices" className="max-lg:h-10">Voices</TabsTrigger>
+          <TabsTrigger value="generations" className="max-lg:h-10">Generations</TabsTrigger>
+          <TabsTrigger value="status" className="max-lg:h-10">Status</TabsTrigger>
         </TabsList>
 
         <TabsContent value="synthesize">

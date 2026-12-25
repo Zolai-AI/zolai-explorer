@@ -7,8 +7,10 @@ import {
   usePosTag,
   useSyllabify,
 } from '../features/analyze/api'
-import { Card } from '../components/ui/card'
+import { Card } from '../components/Card'
+import { PageHeader } from '../components/PageHeader'
 import { Button } from '../components/ui/button'
+import { Input } from '../components/ui/input'
 import { Textarea } from '../components/ui/textarea'
 import { Alert, AlertDescription, AlertTitle } from '../components/ui/alert'
 import { Badge } from '../components/ui/badge'
@@ -17,7 +19,9 @@ import { ErrorState } from '../components/ErrorState'
 import { Metric } from '../components/StatTile'
 import { StatGrid } from '../components/StatGrid'
 import { RawJson } from '../components/RawJson'
-import { Skeleton } from '../components/ui/skeleton'
+import { Skeleton } from '../components/Skeleton'
+import { formatCount } from '../lib/format'
+import type { ParagraphAnalysis, PosAnalysis, SentenceAnalysis, SyllableAnalysis } from '../lib/schemas'
 
 const TABS = ['sentence', 'paragraph', 'pos', 'syllable'] as const
 type Tab = (typeof TABS)[number]
@@ -27,6 +31,10 @@ const TAB_LABEL: Record<Tab, string> = {
   paragraph: 'Paragraph',
   pos: 'POS tag',
   syllable: 'Syllabify',
+}
+
+function isTab(value: string): value is Tab {
+  return (TABS as readonly string[]).includes(value)
 }
 
 export function Analyze() {
@@ -69,42 +77,40 @@ export function Analyze() {
           : syllabify
 
   return (
-    <div className="flex flex-col gap-4">
-      <header>
-        <h2 className="page-title">Analyze</h2>
-        <p className="page-subtitle">
-          Linguistic analysis: sentence/paragraph segmentation, POS tagging, and syllabification.
-        </p>
-      </header>
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title="Analyze"
+        icon={<ScanText className="size-5" aria-hidden />}
+        description="Segment, tag, and syllabify Zolai text with the live analysis endpoints."
+        hint="Sentence and paragraph analysis, POS tagging, and syllabification each call a real API route. Empty POS, grammar, and entity arrays are rendered as not populated — never filled in."
+      />
 
-      <section className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Analysis type">
         {TABS.map((t) => (
-          <button
+          <Button
             key={t}
             type="button"
-            onClick={() => setTab(t)}
-            className={[
-              'rounded-lg border px-3 py-1.5 text-[11px] font-semibold transition-colors',
-              tab === t
-                ? 'border-primary/40 bg-primary/10 text-primary'
-                : 'border-border text-text-muted hover:text-text',
-            ].join(' ')}
+            variant={tab === t ? 'secondary' : 'outline'}
             aria-pressed={tab === t}
+            className="max-lg:h-10"
+            onClick={() => {
+              if (isTab(t)) setTab(t)
+            }}
           >
             {TAB_LABEL[t]}
-          </button>
+          </Button>
         ))}
-      </section>
+      </div>
 
       <Card title={TAB_LABEL[tab]}>
         <form onSubmit={submit} className="flex flex-col gap-3">
           {tab === 'syllable' ? (
-            <input
+            <Input
               type="text"
               value={word}
               onChange={(e) => setWord(e.target.value)}
               placeholder="Enter a Zolai word, e.g. Pasian"
-              className="w-full rounded-xl border border-border bg-surface-alt px-3 py-2 font-mono text-[13px] text-text placeholder:text-text-muted/40 focus:outline-none focus:ring-1 focus:ring-primary/30"
+              className="h-10 font-mono"
               aria-label="Word to syllabify"
             />
           ) : (
@@ -118,18 +124,25 @@ export function Analyze() {
                     ? 'Paste a Zolai paragraph…'
                     : 'Paste a Zolai sentence for POS tagging…'
               }
-              className="min-h-[96px]"
+              className="min-h-24"
               aria-label="Text to analyze"
             />
           )}
-          <div className="flex items-center gap-2">
-            <Button type="submit" disabled={active.isPending}>
-              {tab === 'pos' ? <Tags size={14} aria-hidden /> : tab === 'syllable' ? <Split size={14} aria-hidden /> : <ScanText size={14} aria-hidden />}
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="submit" disabled={active.isPending} className="h-10">
+              {tab === 'pos' ? (
+                <Tags size={14} aria-hidden />
+              ) : tab === 'syllable' ? (
+                <Split size={14} aria-hidden />
+              ) : (
+                <ScanText size={14} aria-hidden />
+              )}
               {tab === 'syllable' ? 'Syllabify' : 'Analyze'}
             </Button>
             <Button
               type="button"
               variant="ghost"
+              className="h-10"
               onClick={() => {
                 if (tab === 'syllable') setWord('')
                 else setText('')
@@ -162,7 +175,15 @@ export function Analyze() {
       ) : !active.isPending && !active.isError ? (
         <Card title="Result">
           <Empty
-            icon={tab === 'pos' ? <Tags size={24} aria-hidden /> : tab === 'syllable' ? <Split size={24} aria-hidden /> : <ScanText size={24} aria-hidden />}
+            icon={
+              tab === 'pos' ? (
+                <Tags size={24} aria-hidden />
+              ) : tab === 'syllable' ? (
+                <Split size={24} aria-hidden />
+              ) : (
+                <ScanText size={24} aria-hidden />
+              )
+            }
             title={`No ${TAB_LABEL[tab].toLowerCase()} result yet`}
             hint={
               tab === 'syllable'
@@ -176,7 +197,7 @@ export function Analyze() {
   )
 }
 
-function SentenceResult({ data }: { data: import('../lib/schemas').SentenceAnalysis }) {
+function SentenceResult({ data }: { data: SentenceAnalysis }) {
   const hasPos = data.pos.length > 0
   const hasEntities = data.entities.length > 0
   const grammarKeys = Object.keys(data.grammar ?? {})
@@ -192,15 +213,19 @@ function SentenceResult({ data }: { data: import('../lib/schemas').SentenceAnaly
 
       <Card title="Tokens">
         {data.tokens.length === 0 ? (
-          <Empty icon={<Info size={20} aria-hidden />} title="0 tokens" hint="The tokeniser returned an empty list for this input." />
+          <Empty
+            icon={<Info size={20} aria-hidden />}
+            title="0 tokens"
+            hint="The tokeniser returned an empty list for this input."
+          />
         ) : (
           <ol className="mt-2 flex flex-wrap gap-1.5">
             {data.tokens.map((token, index) => (
               <li
                 key={`${token}-${index}`}
-                className="rounded-md border border-border bg-surface-alt px-2 py-1 font-mono text-[12px] text-text"
+                className="rounded-md border bg-muted px-2 py-1 font-mono text-xs text-foreground"
               >
-                <span className="mr-1.5 text-[10px] text-text-muted/60">{index + 1}</span>
+                <span className="mr-1.5 text-[10px] text-muted-foreground">{index + 1}</span>
                 {token}
               </li>
             ))}
@@ -225,28 +250,38 @@ function SentenceResult({ data }: { data: import('../lib/schemas').SentenceAnaly
   )
 }
 
-function ParagraphResult({ data }: { data: import('../lib/schemas').ParagraphAnalysis }) {
+function tokensPerSentenceLabel(data: ParagraphAnalysis): string {
+  const raw = data.analysis['tokens_per_sentence']
+  if (!Array.isArray(raw) || raw.length === 0) return '—'
+  const nums = raw.filter((value): value is number => typeof value === 'number')
+  if (nums.length === 0) return '—'
+  const total = nums.reduce((sum, value) => sum + value, 0)
+  return formatCount(Math.round(total / nums.length))
+}
+
+function ParagraphResult({ data }: { data: ParagraphAnalysis }) {
   return (
     <div className="flex flex-col gap-4">
-      <StatGrid columns={4}>
+      <StatGrid columns={2}>
         <Metric label="Sentences" value={data.sentences.length} />
-        <Metric
-          label="Tokens/sentence"
-          value={
-            data.sentences.length === 0
-              ? '—'
-              : '—'
-          }
-        />
+        <Metric label="Tokens/sentence" value={tokensPerSentenceLabel(data)} />
       </StatGrid>
       <Card title="Sentences">
         {data.sentences.length === 0 ? (
-          <Empty icon={<Info size={20} aria-hidden />} title="No sentences" hint="The segmenter returned no sentences." />
+          <Empty
+            icon={<Info size={20} aria-hidden />}
+            title="No sentences"
+            hint="The segmenter returned no sentences."
+          />
         ) : (
           <ol className="flex flex-col gap-2">
             {data.sentences.map((s, i) => (
-              <li key={`${i}-${s.slice(0, 24)}`} className="rounded-md border border-border bg-surface-alt px-3 py-2 text-[13px] text-text">
-                <span className="mr-2 text-[10px] text-text-muted/60">{i + 1}</span>{s}
+              <li
+                key={`${i}-${s.slice(0, 24)}`}
+                className="rounded-md border bg-muted px-3 py-2 text-sm text-foreground"
+              >
+                <span className="mr-2 text-[10px] text-muted-foreground">{i + 1}</span>
+                {s}
               </li>
             ))}
           </ol>
@@ -257,7 +292,7 @@ function ParagraphResult({ data }: { data: import('../lib/schemas').ParagraphAna
   )
 }
 
-function PosResult({ data }: { data: import('../lib/schemas').PosAnalysis }) {
+function PosResult({ data }: { data: PosAnalysis }) {
   return (
     <div className="flex flex-col gap-4">
       <StatGrid columns={3}>
@@ -267,11 +302,15 @@ function PosResult({ data }: { data: import('../lib/schemas').PosAnalysis }) {
       </StatGrid>
       <Card title="POS tokens">
         {data.tokens.length === 0 ? (
-          <Empty icon={<Tags size={20} aria-hidden />} title="No tokens" hint="The POS tagger returned no tokens." />
+          <Empty
+            icon={<Tags size={20} aria-hidden />}
+            title="No tokens"
+            hint="The POS tagger returned no tokens."
+          />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-[12px]">
-              <thead className="text-[10px] uppercase tracking-wide text-text-muted/70">
+            <table className="w-full text-left text-xs">
+              <thead className="text-[10px] uppercase tracking-wide text-muted-foreground">
                 <tr>
                   <th className="px-2 py-1.5">#</th>
                   <th className="px-2 py-1.5">Word</th>
@@ -281,10 +320,12 @@ function PosResult({ data }: { data: import('../lib/schemas').PosAnalysis }) {
               <tbody>
                 {data.tokens.map((t, i) => (
                   <tr key={`${t.word}-${i}`} className="border-t border-border/60">
-                    <td className="px-2 py-1.5 text-text-muted/60">{i + 1}</td>
-                    <td className="px-2 py-1.5 font-mono text-text">{t.word}</td>
+                    <td className="px-2 py-1.5 text-muted-foreground">{i + 1}</td>
+                    <td className="px-2 py-1.5 font-mono text-foreground">{t.word}</td>
                     <td className="px-2 py-1.5">
-                      <Badge variant="secondary" className="font-mono">{t.pos}</Badge>
+                      <Badge variant="secondary" className="font-mono">
+                        {t.pos}
+                      </Badge>
                     </td>
                   </tr>
                 ))}
@@ -298,7 +339,7 @@ function PosResult({ data }: { data: import('../lib/schemas').PosAnalysis }) {
   )
 }
 
-function SyllableResult({ data }: { data: import('../lib/schemas').SyllableAnalysis }) {
+function SyllableResult({ data }: { data: SyllableAnalysis }) {
   return (
     <div className="flex flex-col gap-4">
       <StatGrid columns={3}>
@@ -308,11 +349,18 @@ function SyllableResult({ data }: { data: import('../lib/schemas').SyllableAnaly
       </StatGrid>
       <Card title="Syllabification">
         {data.syllables.length === 0 ? (
-          <Empty icon={<Split size={20} aria-hidden />} title="No syllables" hint="The syllabifier returned no parts." />
+          <Empty
+            icon={<Split size={20} aria-hidden />}
+            title="No syllables"
+            hint="The syllabifier returned no parts."
+          />
         ) : (
           <div className="flex flex-wrap items-center gap-2">
             {data.syllables.map((s, i) => (
-              <span key={`${s}-${i}`} className="rounded-md border border-border bg-surface-alt px-3 py-1.5 font-mono text-[14px] text-text">
+              <span
+                key={`${s}-${i}`}
+                className="rounded-md border bg-muted px-3 py-1.5 font-mono text-sm text-foreground"
+              >
                 {s}
               </span>
             ))}

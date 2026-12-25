@@ -141,14 +141,15 @@ export function Dictionary() {
     <div className="space-y-4">
       <PageHeader
         title="Dictionary"
-        description="Professional Zolai↔English dictionary. IPA, POS, and TTS speak per entry. All lists paginated."
+        description="Zolai↔English entries with IPA, POS, and speak."
+        hint="Lists are server-paginated. A missing field is shown empty rather than guessed."
         icon={<List className="size-5" aria-hidden />}
       />
 
       <Card className="overflow-hidden">
         <div className="p-4 space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-end gap-3">
-            <div className="flex items-center gap-2 min-w-[220px] sm:min-w-auto sm:flex-1">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+            <div className="form-field sm:flex-1">
               <Label htmlFor="dict-query">Search</Label>
               <Input
                 id="dict-query"
@@ -157,13 +158,13 @@ export function Dictionary() {
                 placeholder="Zolai headword or English translation"
               />
             </div>
-            <div className="flex items-center gap-2">
-              <Label htmlFor="dict-dir">Dir</Label>
+            <div className="form-field sm:w-36">
+              <Label htmlFor="dict-dir">Direction</Label>
               <Select
                 value={dir}
                 onValueChange={(v) => setDir(v as 'zo-en' | 'en-zo' | 'both')}
               >
-                <SelectTrigger className="w-24">
+                <SelectTrigger id="dict-dir" className="w-full">
                   <SelectValue placeholder={dir} />
                 </SelectTrigger>
                 <SelectContent>
@@ -175,7 +176,7 @@ export function Dictionary() {
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <span>{formatCount(total)}</span>
               <span>entries</span>
@@ -187,7 +188,7 @@ export function Dictionary() {
                 setOffset(0)
               }}
             >
-              <SelectTrigger className="w-16">
+              <SelectTrigger className="w-full sm:w-20" aria-label="Rows per page">
                 <SelectValue placeholder={String(limit)} />
               </SelectTrigger>
               <SelectContent>

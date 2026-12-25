@@ -14,7 +14,7 @@ import { RawJson } from '../components/RawJson'
 import { Skeleton } from '../components/Skeleton'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
-import { Field, FieldError, FieldLabel } from '../components/ui/field'
+import { Field, FieldError } from '../components/ui/field'
 import { Input } from '../components/ui/input'
 import { Label } from '../components/ui/label'
 import {
@@ -179,12 +179,8 @@ export function Search() {
       <PageHeader
         title="Corpus search"
         icon={<SearchIcon className="size-5" aria-hidden />}
-        description={
-          <>
-            Lexical retrieval across the dictionary and Bible collections. Every hit reports its source
-            table and lexical score — this is exact/substring matching, not semantic search.
-          </>
-        }
+        description="Lexical search across dictionary and Bible collections."
+        hint="Every hit reports its source table and lexical score. This is exact or substring matching, not semantic search."
       />
 
       <Card
@@ -197,13 +193,14 @@ export function Search() {
           className="flex flex-col gap-3"
           onSubmit={form.handleSubmit((values) => runSearch(values.query, limit))}
         >
-          {/* Mobile-first: stacked fields, side by side from `sm`. */}
+          {/* Top-aligned: FieldError under Query makes that cell taller, so
+              items-end would lift the input. The button reserves the label line. */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-start">
             <Field
-              className="min-w-0 gap-1.5"
+              className="form-field min-w-0"
               data-invalid={form.formState.errors.query ? 'true' : undefined}
             >
-              <FieldLabel htmlFor="search-query">Query</FieldLabel>
+              <Label htmlFor="search-query">Query</Label>
               <Input
                 id="search-query"
                 placeholder="pasian, gam, thupha…"
@@ -215,10 +212,10 @@ export function Search() {
               />
               <FieldError errors={[form.formState.errors.query]} />
             </Field>
-            <div className="sm:w-28">
+            <div className="form-field sm:w-28">
               <Label htmlFor="search-limit">Limit</Label>
               <Select value={limit} onValueChange={setLimit}>
-                <SelectTrigger id="search-limit" className="mt-1.5 h-10 w-full">
+                <SelectTrigger id="search-limit" className="h-10 w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -230,13 +227,18 @@ export function Search() {
                 </SelectContent>
               </Select>
             </div>
-            <Button
-              type="submit"
-              disabled={submitDisabled}
-              className="h-10 sm:w-auto"
-            >
-              {search.isPending ? 'Searching…' : 'Run search'}
-            </Button>
+            <div className="form-field">
+              <Label className="form-spacer-label" aria-hidden>
+                Limit
+              </Label>
+              <Button
+                disabled={submitDisabled}
+                className="h-10 w-full sm:w-auto"
+                type="submit"
+              >
+                {search.isPending ? 'Searching…' : 'Run search'}
+              </Button>
+            </div>
           </div>
         </form>
       </Card>

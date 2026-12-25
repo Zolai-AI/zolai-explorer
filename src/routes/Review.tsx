@@ -294,12 +294,13 @@ export function Review() {
       <PageHeader
         title="Review Queue"
         icon={<FileText className="size-5" aria-hidden />}
-        description={
+        description="Browse tables, inspect audit history, and submit corrections."
+        hint={
           <>
-            Browse whitelisted tables, inspect audit history, and submit field corrections. Corrections
-            are audited in <code className="px-1 bg-muted">data_audit_log</code>; the{' '}
+            Corrections are audited in <code className="px-1 bg-muted">data_audit_log</code>; the{' '}
             <code className="px-1 bg-muted">review_status</code> column is set to{' '}
             <code className="px-1 bg-muted">reviewed</code> on lexicon tables where it exists.
+            Review stats are not on the versioned API — this page does not invent a count.
           </>
         }
         actions={
@@ -486,7 +487,7 @@ function RecordBrowser({
     >
       {/* Table selector + filter. The filter submits on Enter and clears the
           cursor stack, so a search starts at page one of the new result set. */}
-      <div className="mb-4 flex flex-wrap items-center gap-3">
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end">
         <Select value={selectedTable} onValueChange={(value) => setSelectedTable(value as TableName)}>
           <SelectTrigger className="h-10 w-full sm:w-[220px]" aria-label="Table to browse">
             <SelectValue />

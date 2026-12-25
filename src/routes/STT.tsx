@@ -50,25 +50,27 @@ export function STT() {
     <div className="space-y-4">
       <PageHeader
         title="STT"
-        description="Transcribe audio to Zolai text via the zolai-STT integration. Public — no credential required."
+        description="Transcribe audio to Zolai text. Public — no credential required."
+        hint="Uses the zolai-STT integration on the Core API. A missing transcript is shown empty, not filled in."
         icon={<Mic className="size-5" aria-hidden />}
       />
 
       <Card>
         <div className="p-4 space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            <div className="space-y-2">
-              <Label>Audio URL</Label>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="form-field">
+              <Label htmlFor="stt-audio-url">Audio URL</Label>
               <Input
+                id="stt-audio-url"
                 value={audioUrl}
                 onChange={(e) => setAudioUrl(e.target.value)}
                 placeholder="https://example.com/audio.wav"
               />
             </div>
-            <div className="space-y-2">
-              <Label>Language (optional)</Label>
+            <div className="form-field">
+              <Label htmlFor="stt-language">Language (optional)</Label>
               <Select value={language} onValueChange={setLanguage}>
-                <SelectTrigger>
+                <SelectTrigger id="stt-language" className="w-full">
                   <SelectValue placeholder="auto-detect" />
                 </SelectTrigger>
                 <SelectContent>

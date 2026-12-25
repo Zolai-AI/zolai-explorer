@@ -280,19 +280,8 @@ export function Assistant() {
       <PageHeader
         title="Assistant"
         icon={<MessageSquareQuote className="size-5" aria-hidden />}
-        description={
-          <>
-            {/* The composer is the page, so nothing above it may push it off a
-                phone screen. The long provenance explanation waits for `sm`. */}
-            Retrieval-grounded chat over the knowledge base. Type a question and send.
-            <span className="hidden sm:inline">
-              {' '}
-              The AI provider configured for this deployment answers it, with citations back to the
-              corpus. When the payload reports the provider and model that wrote an answer this panel
-              names them; when it does not, it says so instead of inventing a label.
-            </span>
-          </>
-        }
+        description="Retrieval-grounded chat. Type a question and send."
+        hint="The AI provider configured for this deployment answers with citations back to the corpus. When the payload reports the provider and model that wrote an answer this panel names them; when it does not, it says so instead of inventing a label. retrieval_only means no model ran."
         actions={
           isAdmin ? (
             <div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2">
@@ -352,8 +341,7 @@ export function Assistant() {
               <Button
                 type="button"
                 variant="ghost"
-                size="sm"
-                className="max-lg:h-10"
+                className="h-8 max-lg:h-10"
                 aria-expanded={showStyle}
                 aria-controls="assistant-style"
                 onClick={() => setShowStyle(!showStyle)}
@@ -469,8 +457,7 @@ export function Assistant() {
             <Button
               type="button"
               variant="ghost"
-              size="sm"
-              className="max-lg:h-10"
+              className="h-10"
               aria-expanded={showAdvanced}
               aria-controls="assistant-advanced"
               onClick={() => setShowAdvanced(!showAdvanced)}
@@ -832,19 +819,18 @@ export function ToolsPanel({
 function SavePromptRow({ onSave, disabled }: { onSave: (label: string) => void; disabled: boolean }) {
   const [label, setLabel] = useState('')
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
       <Input
         value={label}
         onChange={(event) => setLabel(event.target.value)}
         placeholder="Name this prompt…"
-        className="h-8 max-w-48 text-xs"
+        className="h-10 max-w-48 text-xs"
         aria-label="Template name"
       />
       <Button
         type="button"
         variant="outline"
-        size="sm"
-        className="max-lg:h-10"
+        className="h-10"
         disabled={disabled || !label.trim()}
         onClick={() => {
           onSave(label.trim())

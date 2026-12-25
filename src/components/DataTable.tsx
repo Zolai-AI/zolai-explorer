@@ -294,7 +294,7 @@ export function DataTable<T extends RowData>({
               placeholder={filterPlaceholder}
               aria-label={filterPlaceholder}
               // Same 40px touch floor the rest of the compact controls keep.
-              className="max-w-xs max-lg:h-10"
+              className="max-w-xs"
             />
           )}
           {columnVisibility && (
@@ -303,8 +303,6 @@ export function DataTable<T extends RowData>({
                 <DropdownMenuTrigger asChild>
                   <Button
                     variant="outline"
-                    size="xs"
-                    className="max-lg:h-10"
                     aria-label="Choose which columns to show"
                   >
                     <Columns3 aria-hidden />
@@ -475,8 +473,6 @@ export function DataTable<T extends RowData>({
                           }
                         >
                           <SelectTrigger
-                            size="sm"
-                            className="max-lg:h-10"
                             aria-label="Rows per page"
                           >
                             <SelectValue />
@@ -492,8 +488,6 @@ export function DataTable<T extends RowData>({
                       )}
                       <Button
                         variant="outline"
-                        size="xs"
-                        className="max-lg:h-10"
                         disabled={!table.getCanPreviousPage()}
                         onClick={() => table.previousPage()}
                         aria-label="Previous page"
@@ -503,8 +497,6 @@ export function DataTable<T extends RowData>({
                       </Button>
                       <Button
                         variant="outline"
-                        size="xs"
-                        className="max-lg:h-10"
                         disabled={!table.getCanNextPage()}
                         onClick={() => table.nextPage()}
                         aria-label="Next page"

@@ -175,6 +175,7 @@ export function IPA() {
       <PageHeader
         title="IPA Bridge"
         description="Convert between IPA transcription and Zolai/Tedim orthography."
+        hint="Public on Core. Mapping tables and conversions come from the API — an empty field is shown empty, not guessed."
         actions={
           <Badge variant={online ? 'default' : 'destructive'}>
             {online ? 'Online' : 'Offline'}
@@ -200,28 +201,32 @@ export function IPA() {
           </CardTitle>
         </CardHeader>
         <CardContent className="flex-1 flex flex-col gap-4">
-          <div className="flex items-center justify-between gap-2">
-            <Select
-              value={direction}
-              onValueChange={(value: string) => setDirection(value as Direction)}
-              disabled={!online || pending}
-            >
-              <SelectTrigger className="w-48">
-                <SelectValue placeholder="Direction" />
-              </SelectTrigger>
-              <SelectContent>
-                {DIRECTIONS.map((d) => (
-                  <SelectItem key={d.value} value={d.value}>
-                    {d.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <div className="form-field min-w-0 flex-1 sm:max-w-xs">
+              <Label htmlFor="ipa-direction">Direction</Label>
+              <Select
+                value={direction}
+                onValueChange={(value: string) => setDirection(value as Direction)}
+                disabled={!online || pending}
+              >
+                <SelectTrigger id="ipa-direction" className="w-full">
+                  <SelectValue placeholder="Direction" />
+                </SelectTrigger>
+                <SelectContent>
+                  {DIRECTIONS.map((d) => (
+                    <SelectItem key={d.value} value={d.value}>
+                      {d.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
             <Button
               onClick={handleSwap}
               disabled={!online || pending}
               variant="outline"
               size="icon"
+              className="size-8 max-lg:size-10"
               aria-label="Swap conversion direction"
             >
               <RefreshCw className="h-5 w-5" />
@@ -229,7 +234,7 @@ export function IPA() {
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
+            <div className="form-field">
               <Label htmlFor="ipa-input">Input</Label>
               <Textarea
                 id="ipa-input"
@@ -241,57 +246,55 @@ export function IPA() {
                     : "e.g. pasian"
                 }
                 rows={5}
-                className="resize-y font-mono text-sm"
+                className="min-h-24 resize-y field-sizing-fixed font-mono text-sm"
                 disabled={!online || pending}
               />
               <p className="text-xs text-muted-foreground">
                 {input.length} characters
               </p>
             </div>
-            <div className="space-y-2 flex flex-col">
-              <div className="flex items-end gap-2">
-                <Label htmlFor="ipa-output">Output</Label>
-                {output && (
-                  <>
-                    <Button
-                      onClick={() => {
-                        navigator.clipboard.writeText(output)
-                        toast('Copied to clipboard')
-                      }}
-                      variant="outline"
-                      size="sm"
-                    >
-                      Copy
-                    </Button>
-                    <Button
-                      onClick={handleSpeak}
-                      disabled={!online || isSpeaking || speakWord.isPending || !speakText.trim()}
-                      variant="outline"
-                      size="sm"
-                    >
-                      {isSpeaking || speakWord.isPending ? (
-                        <>
-                          <Volume2 className="mr-1 size-3.5 animate-pulse" />
-                          Speaking…
-                        </>
-                      ) : (
-                        <>
-                          <Volume2 className="mr-1 size-3.5" />
-                          Speak
-                        </>
-                      )}
-                    </Button>
-                  </>
-                )}
-              </div>
+            <div className="form-field">
+              <Label htmlFor="ipa-output">Output</Label>
               <Textarea
                 id="ipa-output"
                 value={output}
                 readOnly
                 rows={5}
-                className="resize-y font-mono text-sm bg-muted/50"
+                className="min-h-24 resize-y field-sizing-fixed font-mono text-sm bg-muted/50"
                 disabled
               />
+              {output && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    onClick={() => {
+                      navigator.clipboard.writeText(output)
+                      toast('Copied to clipboard')
+                    }}
+                    variant="outline"
+                    size="sm"
+                  >
+                    Copy
+                  </Button>
+                  <Button
+                    onClick={handleSpeak}
+                    disabled={!online || isSpeaking || speakWord.isPending || !speakText.trim()}
+                    variant="outline"
+                    size="sm"
+                  >
+                    {isSpeaking || speakWord.isPending ? (
+                      <>
+                        <Volume2 className="mr-1 size-3.5 animate-pulse" />
+                        Speaking…
+                      </>
+                    ) : (
+                      <>
+                        <Volume2 className="mr-1 size-3.5" />
+                        Speak
+                      </>
+                    )}
+                  </Button>
+                </div>
+              )}
               {unmapped.length > 0 && (
                 <p className="text-xs text-muted-foreground">
                   Unmapped segments: {unmapped.join(', ')}
@@ -313,7 +316,7 @@ export function IPA() {
             </div>
           </div>
 
-          <div className="flex gap-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <Button
               onClick={handleConvert}
               disabled={!online || pending || !input.trim()}
@@ -328,6 +331,7 @@ export function IPA() {
                 !online || pending || !input.trim() || direction !== 'ipa-to-zolai'
               }
               variant="outline"
+              className="w-full"
             >
               Round-trip check
             </Button>

@@ -37,6 +37,7 @@ import {
   type WordSubResource,
 } from '../features/word/api'
 import { Card } from '../components/Card'
+import { PageHeader } from '../components/PageHeader'
 import { DataFreshness } from '../components/DataFreshness'
 import { Empty } from '../components/Empty'
 import { ErrorPanel, ErrorState } from '../components/ErrorState'
@@ -204,87 +205,80 @@ export function Word() {
   return (
     <div className="flex flex-col gap-5">
       <header className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight">
-              <BookOpen className="size-5 text-primary" aria-hidden />
-              Word explorer
-            </h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              One dictionary entry plus its seven live sub-resources. Sections the API leaves empty
-              say so instead of rendering a broken panel.
-            </p>
-            {/* Currency of the governing GET /word/{w} query — the entry that
-                gates this page. The six sub-resources each have their own
-                receive times, so the claim is scoped with `subject` and only
-                shown once a headword exists (the entry query is disabled
-                without one, so there would be nothing that ever fetched). */}
-            {word.trim() !== '' && (
-              <p className="mt-1 text-xs text-muted-foreground">
-                <DataFreshness
-                  subject="entry"
-                  updatedAtMs={entry.dataUpdatedAt}
-                  isFetching={entry.isFetching}
-                  onRefresh={() => void entry.refetch()}
-                />
-              </p>
-            )}
-          </div>
-          {entry.data && (
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="font-mono text-sm">
-                {entry.data.word}
-                <span className="ml-2 text-xs text-muted-foreground">
-                  confidence {formatScore(entry.data.confidence)}
-                </span>
-              </p>
-              <Button
-                onClick={handleSpeak}
-                disabled={isSpeaking || speakWord.isPending}
-                size="xs"
-                variant="outline"
-              >
-                {isSpeaking || speakWord.isPending ? (
-                  <>
-                    <Volume2 className="size-3.5 animate-pulse" />
-                    Speaking…
-                  </>
-                ) : (
-                  <>
-                    <Volume2 className="size-3.5" />
-                    Speak
-                  </>
-                )}
-              </Button>
-              {audioSrc && (
-                <Button
-                  variant="default"
-                  size="xs"
-                  onClick={() => audioRef.current?.play()}
-                >
-                  <Play className="mr-1 size-3.5" />
-                  Play
-                </Button>
-              )}
-            </div>
-          )}
-          {audioSrc && (
-            <div className="flex items-center gap-2 mt-1">
-              <Volume2 className="size-4 text-primary" />
-              <audio
-                ref={audioRef}
-                src={audioSrc}
-                autoPlay
-                crossOrigin="anonymous"
-                className="hidden"
-                onError={() => setIsSpeaking(false)}
+        <PageHeader
+          title="Word explorer"
+          icon={<BookOpen className="size-5" aria-hidden />}
+          description="One dictionary entry and its live sub-resources."
+          hint="Empty sections say so instead of rendering a broken panel. A 0 sentence frequency is shown as — because a 0 cannot be told apart from not counted."
+          meta={
+            word.trim() !== '' ? (
+              <DataFreshness
+                subject="entry"
+                updatedAtMs={entry.dataUpdatedAt}
+                isFetching={entry.isFetching}
+                onRefresh={() => void entry.refetch()}
               />
-              <span className="text-xs text-muted-foreground">
-                Speaking “{word}”
-              </span>
-            </div>
-          )}
-        </div>
+            ) : undefined
+          }
+          actions={
+            entry.data ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="font-mono text-sm">
+                  {entry.data.word}
+                  <span className="ml-2 text-xs text-muted-foreground">
+                    confidence {formatScore(entry.data.confidence)}
+                  </span>
+                </p>
+                <Button
+                  onClick={handleSpeak}
+                  disabled={isSpeaking || speakWord.isPending}
+                  size="sm"
+                  variant="outline"
+                  className="max-lg:h-10"
+                >
+                  {isSpeaking || speakWord.isPending ? (
+                    <>
+                      <Volume2 className="size-3.5 animate-pulse" />
+                      Speaking…
+                    </>
+                  ) : (
+                    <>
+                      <Volume2 className="size-3.5" />
+                      Speak
+                    </>
+                  )}
+                </Button>
+                {audioSrc && (
+                  <Button
+                    variant="default"
+                    size="sm"
+                    className="max-lg:h-10"
+                    onClick={() => audioRef.current?.play()}
+                  >
+                    <Play className="mr-1 size-3.5" />
+                    Play
+                  </Button>
+                )}
+              </div>
+            ) : undefined
+          }
+        />
+        {audioSrc && (
+          <div className="flex items-center gap-2">
+            <Volume2 className="size-4 text-primary" />
+            <audio
+              ref={audioRef}
+              src={audioSrc}
+              autoPlay
+              crossOrigin="anonymous"
+              className="hidden"
+              onError={() => setIsSpeaking(false)}
+            />
+            <span className="text-xs text-muted-foreground">
+              Speaking “{word}”
+            </span>
+          </div>
+        )}
 
         <form
           className="flex flex-col gap-2 sm:flex-row sm:items-start"
@@ -425,7 +419,7 @@ export function Word() {
                           value={String(limits[resource.key])}
                           onValueChange={(value) => setLimit(resource.key, value)}
                         >
-                          <SelectTrigger size="sm" aria-label="Rows per request">
+                          <SelectTrigger aria-label="Rows per request">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>

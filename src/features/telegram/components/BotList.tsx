@@ -9,6 +9,8 @@ import {
   Table, TableBody, TableCell, TableHeader, TableRow,
 } from '@/components/ui/table'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { Notice } from '@/components/Notice'
 import { ErrorState, failureDetail } from '@/components/ErrorState'
@@ -161,7 +163,7 @@ export function BotList() {
             Manage Telegram bots for Zolai language services. Create, start, stop, and monitor bots from here.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             onClick={() => setIsCreating(true)}
             disabled={isCreating}
@@ -172,7 +174,6 @@ export function BotList() {
           <Button
             onClick={() => void refetch()}
             variant="outline"
-            size="sm"
           >
             <RefreshCw className="mr-2 h-4 w-4" /> Refresh
           </Button>
@@ -193,27 +194,29 @@ export function BotList() {
               createMutation.mutate(parsed.data)
             }}
           >
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
-              <div className="col-span-2 sm:col-span-1">
-                <label className="block text-sm font-medium mb-1">Bot Name</label>
-                <input
+            <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="form-field">
+                <Label htmlFor="telegram-bot-name">Bot Name</Label>
+                <Input
+                  id="telegram-bot-name"
                   type="text"
                   value={newBotName}
                   onChange={(e) => setNewBotName(e.target.value)}
                   placeholder="e.g. Zolai Language Bot"
-                  className="input w-full"
                 />
               </div>
-              <div className="col-span-2 sm:col-span-1">
-                <label className="block text-sm font-medium mb-1">Bot Token</label>
-                <input
+              <div className="form-field">
+                <Label htmlFor="telegram-bot-token">Bot Token</Label>
+                <Input
+                  id="telegram-bot-token"
                   type="text"
                   value={newBotToken}
                   onChange={(e) => setNewBotToken(e.target.value)}
                   placeholder="123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11"
-                  className="input w-full"
-                  title="Get from @BotFather on Telegram"
+                  autoComplete="off"
+                  spellCheck={false}
                 />
+                <p className="text-xs text-muted-foreground">Get this from @BotFather on Telegram.</p>
               </div>
             </div>
             <div className="flex justify-end gap-2">
