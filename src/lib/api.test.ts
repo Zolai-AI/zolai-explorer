@@ -369,6 +369,20 @@ describe('apiFetch — key header', () => {
     expect((init.headers as Record<string, string>)['Content-Type']).toBe('application/json')
   })
 
+  it('sends FormData without forcing a JSON content-type', async () => {
+    const fetchMock = vi.fn(async () => jsonResponse({ text: '', language: 'ctd' }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const form = new FormData()
+    form.set('language', 'ctd')
+    await apiFetch('/stt/transcribe', { method: 'POST', body: form })
+
+    const init = lastCall(fetchMock)[1]
+    expect(init.method).toBe('POST')
+    expect(init.body).toBe(form)
+    expect((init.headers as Record<string, string>)['Content-Type']).toBeUndefined()
+  })
+
   it('omits body and content-type when a POST has nothing to send', async () => {
     // activate/test are POSTs with no payload — a Content-Type with no body
     // makes some proxies reject the request.

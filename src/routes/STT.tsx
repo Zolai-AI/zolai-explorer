@@ -2,45 +2,68 @@
  * STT Studio — Speech-to-text transcription using Core API /api/v1/stt/*
  *
  * Calls the public `/api/v1/stt/languages` and `/api/v1/stt/transcribe`
- * surface in zolai-core. No credential required.
+ * surface in zolai-core. Transcribe is a multipart upload (`audio` file +
+ * `language` form field). No credential required.
  */
 
 import { useState } from 'react'
 import { Mic, Speaker, Volume2 } from 'lucide-react'
-import { useSttLanguages, useSttTranscribe } from '../features/tts/api'
+import { fetchAudioBlob, useSttLanguages, useSttTranscribe } from '../features/tts/api'
+import { SpeakAudio, useSpeakPlayback } from '../components/SpeakAudio'
 import type { SttTranscribe } from '../lib/schemas'
 import { Card } from '../components/Card'
 import { Empty } from '../components/Empty'
 import { ErrorState } from '../components/ErrorState'
+import { Notice } from '../components/Notice'
 import { PageHeader } from '../components/PageHeader'
 import { Button } from '../components/ui/button'
 import { Input } from '../components/ui/input'
 import { Label } from '../components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select'
 import { Textarea } from '../components/ui/textarea'
-
+import { isApiError } from '../lib/api'
 
 export function STT() {
+  const [file, setFile] = useState<File | null>(null)
   const [audioUrl, setAudioUrl] = useState('')
-  const [language, setLanguage] = useState<string>('')
+  const [language, setLanguage] = useState('ctd')
   const languages = useSttLanguages()
   const transcribe = useSttTranscribe()
+  const playback = useSpeakPlayback()
   const [result, setResult] = useState<SttTranscribe | null>(null)
+  const [submitError, setSubmitError] = useState<string | null>(null)
+  const [playError, setPlayError] = useState<string | null>(null)
+
+  const canSubmit = Boolean(file || audioUrl.trim())
 
   const handleTranscribe = async () => {
-    if (!audioUrl.trim()) return
+    if (!canSubmit) return
+    setSubmitError(null)
+    setPlayError(null)
+    setResult(null)
+    playback.clear()
     try {
+      const audio = file ?? (await fetchAudioBlob(audioUrl.trim()))
       const res = await transcribe.mutateAsync({
-        audio_url: audioUrl,
-        language: language || undefined,
+        audio,
+        filename: file?.name ?? 'audio.wav',
+        language,
       })
       setResult(res)
+      if (res.audio_url) playback.attach(res.audio_url)
     } catch (err) {
-      // errors surface via toast/error boundary
+      setSubmitError(
+        isApiError(err)
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : 'Transcription failed.',
+      )
     }
   }
 
   const langOptions = languages.data?.languages ?? []
+  const serviceAvailable = languages.data?.service_available === true
 
   if (languages.isError) {
     return <ErrorState error={languages.error} onRetry={() => languages.refetch()} />
@@ -51,27 +74,35 @@ export function STT() {
       <PageHeader
         title="STT"
         description="Transcribe audio to Zolai text. Public — no credential required."
-        hint="Uses the zolai-STT integration on the Core API. A missing transcript is shown empty, not filled in."
+        hint="The Core API accepts an uploaded audio file. A missing transcript is shown empty, not filled in."
         icon={<Mic className="size-5" aria-hidden />}
       />
+
+      {languages.data && !serviceAvailable && (
+        <Notice tone="warning" title="STT service is not available">
+          GET languages reports <code className="font-mono">service_available: false</code>. A
+          transcription request still uploads the file and returns the server note rather than a
+          guessed transcript.
+        </Notice>
+      )}
 
       <Card>
         <div className="p-4 space-y-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="form-field">
-              <Label htmlFor="stt-audio-url">Audio URL</Label>
+              <Label htmlFor="stt-audio-file">Audio file</Label>
               <Input
-                id="stt-audio-url"
-                value={audioUrl}
-                onChange={(e) => setAudioUrl(e.target.value)}
-                placeholder="https://example.com/audio.wav"
+                id="stt-audio-file"
+                type="file"
+                accept="audio/*,.wav,.mp3,.ogg,.webm,.m4a"
+                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
               />
             </div>
             <div className="form-field">
-              <Label htmlFor="stt-language">Language (optional)</Label>
+              <Label htmlFor="stt-language">Language</Label>
               <Select value={language} onValueChange={setLanguage}>
                 <SelectTrigger id="stt-language" className="w-full">
-                  <SelectValue placeholder="auto-detect" />
+                  <SelectValue placeholder="ctd" />
                 </SelectTrigger>
                 <SelectContent>
                   {langOptions.map((l) => (
@@ -84,22 +115,54 @@ export function STT() {
             </div>
           </div>
 
+          <div className="form-field">
+            <Label htmlFor="stt-audio-url">Or audio URL</Label>
+            <Input
+              id="stt-audio-url"
+              value={audioUrl}
+              onChange={(e) => setAudioUrl(e.target.value)}
+              placeholder="https://example.com/audio.wav"
+            />
+            <p className="text-xs text-muted-foreground">
+              The URL is downloaded in the browser and uploaded as the <code className="font-mono">audio</code>{' '}
+              file the API requires. A file chosen above is used first.
+            </p>
+          </div>
+
           <Button
-            onClick={handleTranscribe}
-            disabled={transcribe.isPending || !audioUrl.trim()}
+            onClick={() => void handleTranscribe()}
+            disabled={transcribe.isPending || !canSubmit}
             className="w-full"
           >
             {transcribe.isPending ? 'Transcribing…' : 'Transcribe audio'}
             <Volume2 className="ml-2 size-4" aria-hidden />
           </Button>
 
+          {submitError && (
+            <Notice tone="danger" title="Transcription failed">
+              {submitError}
+            </Notice>
+          )}
+
           {result && (
             <Card className="mt-4 border-l-4 border-l-primary">
               <div className="p-4 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="font-medium">Transcription</span>
+                  <span className="font-medium">
+                    {result.service_available ? 'Transcription' : 'Transcription unavailable'}
+                  </span>
                 </div>
-                <Textarea value={result.text} readOnly rows={4} className="mb-2" />
+                {result.note && (
+                  <Notice tone="warning" title="Server note">
+                    {result.note}
+                  </Notice>
+                )}
+                <Textarea
+                  value={result.text}
+                  readOnly
+                  rows={4}
+                  className="mb-2 min-h-24 resize-y field-sizing-fixed"
+                />
                 <div className="grid grid-cols-2 gap-4 text-sm">
                   <div>
                     <p className="text-xs text-muted-foreground">Language</p>
@@ -120,14 +183,36 @@ export function STT() {
                     </div>
                   </div>
                 )}
+                {playback.audioSrc && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="max-lg:h-10"
+                    onClick={playback.play}
+                  >
+                    {playback.playing ? 'Playing\u2026' : 'Play transcript'}
+                  </Button>
+                )}
               </div>
             </Card>
           )}
 
-          {!result && !transcribe.isPending && (
+          <SpeakAudio
+            audioRef={playback.audioRef}
+            audioSrc={playback.audioSrc}
+            playback={playback}
+            onError={setPlayError}
+          />
+          {playError && (
+            <Notice tone="danger" title="Speak failed">
+              {playError}
+            </Notice>
+          )}
+
+          {!result && !transcribe.isPending && !submitError && (
             <Empty
               title="No transcription yet"
-              hint="Enter an audio URL above and press Transcribe. Supported languages are fetched live from the STT backend."
+              hint="Choose an audio file or paste a URL, then press Transcribe. Supported languages are fetched live from the STT backend."
               icon={<Speaker className="size-5" aria-hidden />}
             />
           )}

@@ -875,6 +875,8 @@ export type SttLanguage = z.infer<typeof SttLanguageSchema>
 
 export const SttLanguagesSchema = z.object({
   languages: z.array(SttLanguageSchema).catch([]),
+  total: num,
+  service_available: bool,
 })
 export type SttLanguages = z.infer<typeof SttLanguagesSchema>
 
@@ -884,6 +886,9 @@ export const SttTranscribeSchema = z.object({
   language: str,
   confidence: nullableNum,
   duration_seconds: nullableNum,
+  service_available: bool,
+  note: z.string().nullish().catch(null),
+  audio_url: z.string().nullish().catch(null),
 })
 export type SttTranscribe = z.infer<typeof SttTranscribeSchema>
 

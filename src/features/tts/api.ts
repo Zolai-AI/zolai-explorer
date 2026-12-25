@@ -12,7 +12,7 @@
  */
 
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { apiGet, apiPost } from '../../lib/api'
+import { apiGet, apiPost, LONG_RUNNING_TIMEOUT_MS } from '../../lib/api'
 import { clampLimit, endpointPath } from '../../lib/endpoints'
 import { playableAudioUrl } from '../../lib/ttsAudio'
 import {
@@ -123,6 +123,12 @@ export function useSttLanguages() {
     queryKey: STT_LANGUAGES_KEY,
     queryFn: ({ signal }) => fetchSttLanguages(signal),
   })
+}
+
+export type SttTranscribeInput = {
+  audio: Blob
+  filename?: string
+  language?: string
 }
 
 export class AudioDownloadError extends Error {
@@ -253,21 +259,26 @@ export async function resolveCachedSpeak(
   }
 }
 
-/** `POST /api/v1/stt/transcribe` — transcribe audio to Zolai text. */
+/** `POST /api/v1/stt/transcribe` — multipart upload (`audio` file + `language`). */
 export async function fetchSttTranscribe(
-  body: { audio_url?: string; language?: string },
+  input: SttTranscribeInput,
   signal?: AbortSignal,
 ): Promise<SttTranscribe> {
+  const form = new FormData()
+  form.set('audio', input.audio, input.filename ?? 'audio.wav')
+  form.set('language', input.language ?? 'ctd')
   return parseOrThrow(
     SttTranscribeSchema,
-    await apiPost<SttTranscribe>(endpointPath('stt.transcribe'), body, { signal }),
+    await apiPost<unknown>(endpointPath('stt.transcribe'), form, {
+      signal,
+      timeoutMs: LONG_RUNNING_TIMEOUT_MS,
+    }),
     'stt transcribe',
   )
 }
 
 export function useSttTranscribe() {
   return useMutation({
-    mutationFn: (body: { audio_url?: string; language?: string }) =>
-      fetchSttTranscribe(body),
+    mutationFn: (input: SttTranscribeInput) => fetchSttTranscribe(input),
   })
 }

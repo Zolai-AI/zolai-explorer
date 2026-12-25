@@ -6,6 +6,8 @@ import {
   setTtsCacheStore,
 } from '../../lib/ttsCache'
 import {
+  fetchSttLanguages,
+  fetchSttTranscribe,
   fetchTtsGenerations,
   fetchTtsVoice,
   fetchTtsVoices,
@@ -96,6 +98,59 @@ describe('fetchTtsGenerations — GET /api/v1/tts/generations', () => {
     const [url] = fetchMock.mock.calls.at(-1) as [string, RequestInit]
     expect(url).toBe('/api/v1/tts/generations?limit=10')
     expect(url).not.toContain('batch_id')
+  })
+})
+
+describe('fetchSttLanguages — GET /api/v1/stt/languages', () => {
+  it('keeps service_available from the live payload', async () => {
+    fetchMock.mockImplementation(async () =>
+      json({
+        languages: [
+          { code: 'ctd', name: 'Tedim Zolai (ZVS 2018)' },
+          { code: 'en', name: 'English' },
+          { code: 'my', name: 'Myanmar' },
+        ],
+        total: 3,
+        service_available: false,
+      }),
+    )
+
+    const list = await fetchSttLanguages()
+    const [url, init] = fetchMock.mock.calls.at(-1) as [string, RequestInit]
+    expect(url).toBe('/api/v1/stt/languages')
+    expect(init.method).toBe('GET')
+    expect(list.service_available).toBe(false)
+    expect(list.languages).toHaveLength(3)
+  })
+})
+
+describe('fetchSttTranscribe — POST /api/v1/stt/transcribe', () => {
+  it('uploads multipart audio and language, never JSON audio_url', async () => {
+    fetchMock.mockImplementation(async () =>
+      json({
+        text: '',
+        language: 'ctd',
+        confidence: null,
+        service_available: false,
+        note: 'STT service not yet wired.',
+        audio_url: null,
+      }),
+    )
+
+    const audio = new Blob(['RIFF'], { type: 'audio/wav' })
+    const result = await fetchSttTranscribe({ audio, filename: 'clip.wav', language: 'ctd' })
+
+    const [url, init] = fetchMock.mock.calls.at(-1) as [string, RequestInit]
+    expect(url).toBe('/api/v1/stt/transcribe')
+    expect(init.method).toBe('POST')
+    expect(init.body).toBeInstanceOf(FormData)
+    const form = init.body as FormData
+    expect(form.get('language')).toBe('ctd')
+    expect(form.get('audio')).toBeInstanceOf(Blob)
+    expect((init.headers as Record<string, string>)['Content-Type']).toBeUndefined()
+    expect(result.service_available).toBe(false)
+    expect(result.text).toBe('')
+    expect(result.note).toBe('STT service not yet wired.')
   })
 })
 
