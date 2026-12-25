@@ -1179,10 +1179,22 @@ export const PosEntrySchema = z.object({
 })
 export type PosEntry = z.infer<typeof PosEntrySchema>
 
-export const PosEntryListSchema = z.object({
-  items: z.array(PosEntrySchema).catch([]),
-  count: num,
-})
+export const PosEntryListSchema = z.preprocess(
+  (data) => {
+    // The live API serves GET /pos as a bare JSON array [PosEntry, ...] (see
+    // zolai/api/admin_router.py:admin_pos_list, response_model=list[PosEntryOut]),
+    // while this schema is written against the paginated { items, count } envelope.
+    // Normalize a bare array so an empty or populated list never turns into a
+    // hard validation error — that previously surfaced on the POS page as
+    // "Something went wrong / The request did not complete."
+    if (Array.isArray(data)) return { items: data, count: data.length }
+    return data
+  },
+  z.object({
+    items: z.array(PosEntrySchema).catch([]),
+    count: num,
+  })
+)
 export type PosEntryList = z.infer<typeof PosEntryListSchema>
 
 /* -------------------------------------------------------- meaning feedback */
