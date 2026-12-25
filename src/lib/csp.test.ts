@@ -86,6 +86,7 @@ describe('deploy/nginx — the header set is complete', () => {
         )
       }
       expect(block?.[0]).toContain('Cache-Control')
+      expect(block?.[0]).toContain("media-src 'self' blob: https://api.zolai.space")
     }
   })
 
@@ -134,6 +135,7 @@ describe('deploy/nginx — the CSP itself', () => {
     // The one cross-origin the bundle talks to (API + /health).
     expect(csp).toContain('connect-src')
     expect(csp).toContain('https://api.zolai.space')
+    expect(csp).toContain("media-src 'self' blob: https://api.zolai.space")
     // React sets style attributes (the zero-based bars on /data), which a
     // hash cannot cover — this is the deliberate exception, scripts are not.
     expect(csp).toContain("style-src 'self' 'unsafe-inline'")

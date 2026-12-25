@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -13,9 +13,9 @@ import {
   Search,
   ShieldCheck,
   Volume2,
-  Play,
 } from 'lucide-react'
-import { API_ORIGIN } from '../lib/api'
+import { isApiError } from '../lib/api'
+import { SpeakAudio, useSpeakPlayback } from '../components/SpeakAudio'
 import {
   DEFAULT_WORD_LIMIT,
   SUB_RESOURCE_ENDPOINT,
@@ -31,11 +31,11 @@ import {
   useWordMorphology,
   useWordPatterns,
   useWordRelated,
-  useWordSpeak,
   useFillAllWords,
   wordLimitChoices,
   type WordSubResource,
 } from '../features/word/api'
+import { peekCachedSpeak, resolveCachedSpeak } from '../features/tts/api'
 import { Card } from '../components/Card'
 import { PageHeader } from '../components/PageHeader'
 import { DataFreshness } from '../components/DataFreshness'
@@ -159,40 +159,47 @@ export function Word() {
   const related = useWordRelated(word, limits.related)
   const morphology = useWordMorphology(word)
 
-  const speakWord = useWordSpeak()
-  const [audioSrc, setAudioSrc] = useState<string | null>(null)
-  const [isSpeaking, setIsSpeaking] = useState(false)
-  const audioRef = useRef<HTMLAudioElement>(null)
+  const playback = useSpeakPlayback()
+  const [speakPending, setSpeakPending] = useState(false)
+  const [speakError, setSpeakError] = useState<string | null>(null)
+  const [playError, setPlayError] = useState<string | null>(null)
+
+  useEffect(() => {
+    playback.clear()
+    setSpeakError(null)
+    setPlayError(null)
+    // Clear the player when the route word changes. Stored clips stay in the cache.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [word])
 
   const handleSpeak = async () => {
-    if (!word.trim()) return
-    setIsSpeaking(true)
+    if (!word.trim() || speakPending) return
+    setSpeakError(null)
+    setPlayError(null)
+    const input = {
+      text: word,
+      voice: 'zolai-default',
+      language: 'ctd',
+      speed: 1.0,
+      format: 'wav',
+    }
+    const cached = peekCachedSpeak(input)
+    if (cached) {
+      playback.attachAndPlay(cached.playableUrl, cached.blobUrl)
+      return
+    }
+    setSpeakPending(true)
     try {
-      const result = await speakWord.mutateAsync({
-        text: word,
-        voice: 'zolai-default',
-        language: 'ctd',
-        speed: 1.0,
-        format: 'wav',
-      })
-      if (result.success && result.audio_url) {
-        // The backend returns a path like /api/v1/tts/audio/....wav. Studio runs
-        // on a different origin than the API, so absolutify it against the API
-        // origin (which serves WAV and allows this origin via CORS).
-        const audioSrc = API_ORIGIN ? `${API_ORIGIN}${result.audio_url}` : result.audio_url
-        setAudioSrc(audioSrc)
-        // Play immediately once the WAV is ready; browsers may block
-        // autoplay, so the visible Play button below is the fallback.
-        audioRef.current?.play().catch(() => {
-          setIsSpeaking(false)
-        })
+      const result = await resolveCachedSpeak(input)
+      if (result.success && result.playableUrl) {
+        playback.attachAndPlay(result.playableUrl, result.blobUrl)
       } else {
-        setIsSpeaking(false)
+        setSpeakError(result.error ?? 'Synthesis returned no audio.')
       }
-    } catch {
-      setIsSpeaking(false)
+    } catch (err) {
+      setSpeakError(isApiError(err) ? err.message : 'Synthesis failed.')
     } finally {
-      setIsSpeaking(false)
+      setSpeakPending(false)
     }
   }
 
@@ -230,54 +237,47 @@ export function Word() {
                   </span>
                 </p>
                 <Button
-                  onClick={handleSpeak}
-                  disabled={isSpeaking || speakWord.isPending}
+                  onClick={() => void handleSpeak()}
+                  disabled={speakPending}
                   size="sm"
                   variant="outline"
                   className="max-lg:h-10"
+                  aria-label={playback.audioSrc ? `Replay ${word}` : `Speak ${word}`}
                 >
-                  {isSpeaking || speakWord.isPending ? (
+                  {speakPending || playback.playing ? (
                     <>
                       <Volume2 className="size-3.5 animate-pulse" />
-                      Speaking…
+                      {speakPending ? 'Speaking…' : 'Replay'}
                     </>
                   ) : (
                     <>
                       <Volume2 className="size-3.5" />
-                      Speak
+                      {playback.audioSrc ? 'Replay' : 'Speak'}
                     </>
                   )}
                 </Button>
-                {audioSrc && (
-                  <Button
-                    variant="default"
-                    size="sm"
-                    className="max-lg:h-10"
-                    onClick={() => audioRef.current?.play()}
-                  >
-                    <Play className="mr-1 size-3.5" />
-                    Play
-                  </Button>
-                )}
               </div>
             ) : undefined
           }
         />
-        {audioSrc && (
+        <SpeakAudio
+          audioRef={playback.audioRef}
+          audioSrc={playback.audioSrc}
+          playback={playback}
+          onError={setPlayError}
+        />
+        {playback.audioSrc && (
           <div className="flex items-center gap-2">
             <Volume2 className="size-4 text-primary" />
-            <audio
-              ref={audioRef}
-              src={audioSrc}
-              autoPlay
-              crossOrigin="anonymous"
-              className="hidden"
-              onError={() => setIsSpeaking(false)}
-            />
             <span className="text-xs text-muted-foreground">
               Speaking “{word}”
             </span>
           </div>
+        )}
+        {(speakError || playError) && (
+          <Notice tone="danger" title="Speak failed">
+            {speakError ?? playError}
+          </Notice>
         )}
 
         <form

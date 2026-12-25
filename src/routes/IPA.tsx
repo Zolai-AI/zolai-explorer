@@ -5,7 +5,7 @@
  * `src/features/ipa/api`). No credential required.
  */
 
-import { useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { BookOpen, Mic, Speaker, RefreshCw, Zap, Volume2, ChevronDown, ChevronRight } from 'lucide-react'
 import { toast } from 'sonner'
 import {
@@ -21,8 +21,10 @@ import {
   type RoundTripRequest,
   type IPAMap,
 } from '../features/ipa/api'
-import { useWordSpeak } from '../features/word/api'
-import { API_ORIGIN } from '../lib/api'
+import { peekCachedSpeak, resolveCachedSpeak } from '../features/tts/api'
+import { isApiError } from '../lib/api'
+import { SpeakAudio, useSpeakPlayback } from '../components/SpeakAudio'
+import { Notice } from '../components/Notice'
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { Button } from '../components/ui/button'
 import { Textarea } from '../components/ui/textarea'
@@ -45,10 +47,10 @@ export function IPA() {
   const ipaToZolai = useIPAToZolai()
   const zolaiToIpa = useZolaiToIPA()
   const roundTrip = useIPARoundTrip()
-  const speakWord = useWordSpeak()
-  const [audioSrc, setAudioSrc] = useState<string | null>(null)
-  const [isSpeaking, setIsSpeaking] = useState(false)
-  const audioRef = useRef<HTMLAudioElement>(null)
+  const playback = useSpeakPlayback()
+  const [speakPending, setSpeakPending] = useState(false)
+  const [speakError, setSpeakError] = useState<string | null>(null)
+  const [playError, setPlayError] = useState<string | null>(null)
   const [direction, setDirection] = useState<Direction>('ipa-to-zolai')
   const [input, setInput] = useState('')
   const [output, setOutput] = useState('')
@@ -74,30 +76,42 @@ export function IPA() {
 
   const speakText = direction === 'ipa-to-zolai' ? output : input
 
+  useEffect(() => {
+    playback.clear()
+    setSpeakError(null)
+    setPlayError(null)
+    // Clear the player when the spoken text changes. Stored clips stay in the cache.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [speakText])
+
   const handleSpeak = async () => {
-    if (!speakText.trim()) return
-    setIsSpeaking(true)
+    if (!speakText.trim() || speakPending) return
+    setSpeakError(null)
+    setPlayError(null)
+    const input = {
+      text: speakText,
+      voice: 'zolai-default',
+      language: 'ctd',
+      speed: 1.0,
+      format: 'wav',
+    }
+    const cached = peekCachedSpeak(input)
+    if (cached) {
+      playback.attachAndPlay(cached.playableUrl, cached.blobUrl)
+      return
+    }
+    setSpeakPending(true)
     try {
-      const result = await speakWord.mutateAsync({
-        text: speakText,
-        voice: 'zolai-default',
-        language: 'ctd',
-        speed: 1.0,
-        format: 'wav',
-      })
-      if (result.success && result.audio_url) {
-        const src = API_ORIGIN ? `${API_ORIGIN}${result.audio_url}` : result.audio_url
-        setAudioSrc(src)
-        audioRef.current?.play().catch(() => {
-          setIsSpeaking(false)
-        })
+      const result = await resolveCachedSpeak(input)
+      if (result.success && result.playableUrl) {
+        playback.attachAndPlay(result.playableUrl, result.blobUrl)
       } else {
-        setIsSpeaking(false)
+        setSpeakError(result.error ?? 'Synthesis returned no audio.')
       }
-    } catch {
-      setIsSpeaking(false)
+    } catch (err) {
+      setSpeakError(isApiError(err) ? err.message : 'Synthesis failed.')
     } finally {
-      setIsSpeaking(false)
+      setSpeakPending(false)
     }
   }
 
@@ -276,20 +290,20 @@ export function IPA() {
                     Copy
                   </Button>
                   <Button
-                    onClick={handleSpeak}
-                    disabled={!online || isSpeaking || speakWord.isPending || !speakText.trim()}
+                    onClick={() => void handleSpeak()}
+                    disabled={!online || speakPending || !speakText.trim()}
                     variant="outline"
                     size="sm"
                   >
-                    {isSpeaking || speakWord.isPending ? (
+                    {speakPending || playback.playing ? (
                       <>
                         <Volume2 className="mr-1 size-3.5 animate-pulse" />
-                        Speaking…
+                        {speakPending ? 'Speaking…' : 'Replay'}
                       </>
                     ) : (
                       <>
                         <Volume2 className="mr-1 size-3.5" />
-                        Speak
+                        {playback.audioSrc ? 'Replay' : 'Speak'}
                       </>
                     )}
                   </Button>
@@ -300,18 +314,22 @@ export function IPA() {
                   Unmapped segments: {unmapped.join(', ')}
                 </p>
               )}
-              {audioSrc && (
+              <SpeakAudio
+                audioRef={playback.audioRef}
+                audioSrc={playback.audioSrc}
+                playback={playback}
+                onError={setPlayError}
+              />
+              {playback.audioSrc && (
                 <div className="flex items-center gap-2 mt-1">
                   <Volume2 className="size-4 text-primary" />
-                  <audio
-                    ref={audioRef}
-                    src={audioSrc}
-                    crossOrigin="anonymous"
-                    className="hidden"
-                    onError={() => setIsSpeaking(false)}
-                  />
                   <span className="text-xs text-muted-foreground">Speaking “{speakText}”</span>
                 </div>
+              )}
+              {(speakError || playError) && (
+                <Notice tone="danger" title="Speak failed">
+                  {speakError ?? playError}
+                </Notice>
               )}
             </div>
           </div>

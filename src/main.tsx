@@ -2,6 +2,9 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import { App } from './App'
+import { hydrateTtsCache } from './lib/ttsCache'
+
+void hydrateTtsCache()
 
 const container = document.getElementById('root')
 if (!container) throw new Error('Zolai Explorer: #root element is missing from index.html')

@@ -8,7 +8,7 @@
  */
 
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { apiPost, apiGet } from '../../lib/api'
+import { apiGet, apiPost, LONG_RUNNING_TIMEOUT_MS } from '../../lib/api'
 import { clampLimit, endpointPath, queryLimitPath, type EndpointId } from '../../lib/endpoints'
 import {
   WordCollocationsSchema,
@@ -275,13 +275,17 @@ export type SpeakWordResponse = {
 
 /** Transport: POST /tts/synthesize — no path literal, uses the registry. */
 export async function speakWord(input: SpeakWordInput): Promise<SpeakWordResponse> {
-  return apiPost<SpeakWordResponse>(endpointPath('tts.synthesize'), {
-    text: input.text,
-    voice: input.voice ?? 'zolai-default',
-    language: input.language ?? 'ctd',
-    speed: input.speed ?? 1.0,
-    format: input.format ?? 'wav',
-  })
+  return apiPost<SpeakWordResponse>(
+    endpointPath('tts.synthesize'),
+    {
+      text: input.text,
+      voice: input.voice ?? 'zolai-default',
+      language: input.language ?? 'ctd',
+      speed: input.speed ?? 1.0,
+      format: input.format ?? 'wav',
+    },
+    { timeoutMs: LONG_RUNNING_TIMEOUT_MS },
+  )
 }
 
 /** Mutation hook: speak a word and receive a playable audio URL. */

@@ -15,11 +15,17 @@ import { useQuery, useMutation } from '@tanstack/react-query'
 import {
   Play, Pause, Download, Mic, Loader2, Settings, Speaker, ScrollText, Volume2,
 } from 'lucide-react'
-import { apiGet, apiPost, API_ORIGIN, isApiError } from '../lib/api'
+import { apiGet, isApiError } from '../lib/api'
 import { documentedPath, endpointPath } from '../lib/endpoints'
 import { pathOf, signInPath } from '../lib/routes'
 import { formatCount } from '../lib/format'
-import { useTtsGenerations, useTtsVoice, useTtsVoices } from '../features/tts/api'
+import {
+  peekCachedSpeak,
+  resolveCachedSpeak,
+  useTtsGenerations,
+  useTtsVoice,
+  useTtsVoices,
+} from '../features/tts/api'
 import { Button } from '../components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select'
@@ -52,23 +58,6 @@ interface TTSStatus {
   supported_formats: string[]
 }
 
-interface SynthesisRequest {
-  text: string
-  voice: string
-  language: string
-  speed: number
-  format: string
-}
-
-interface SynthesisResponse {
-  success: boolean
-  audio_url?: string
-  duration_seconds?: number
-  voice: string
-  language: string
-  error?: string
-}
-
 interface AudioPlayerState {
   playing: boolean
   progress: number
@@ -93,10 +82,6 @@ async function fetchStatus(): Promise<TTSStatus> {
   return res
 }
 
-async function synthesize(request: SynthesisRequest): Promise<SynthesisResponse> {
-  const res = await apiPost<SynthesisResponse>(endpointPath('tts.synthesize'), request)
-  return res
-}
 
 // ===== Components =====
 
@@ -132,8 +117,9 @@ function RegistryError({ error, onRetry }: { error: unknown; onRetry: () => void
   return <ErrorState error={error} onRetry={onRetry} compact />
 }
 
-function AudioPlayer({ src, onEnded, audioRef }: {
+function AudioPlayer({ src, fallbackSrc, onEnded, audioRef }: {
   src: string | null
+  fallbackSrc?: string | null
   onEnded?: () => void
   audioRef?: React.RefObject<HTMLAudioElement | null>
 }) {
@@ -147,13 +133,16 @@ function AudioPlayer({ src, onEnded, audioRef }: {
   const ref = audioRef ?? internalRef
 
   useEffect(() => {
-    if (!src || !ref.current) return
+    if (!src) return
     setState(prev => ({ ...prev, src, playing: true, progress: 0 }))
-    ref.current.play().catch(() => {
+    const el = ref.current
+    if (!el) return
+    el.src = src
+    void el.play().catch(() => {
       // Autoplay may be blocked by the browser; the play button still works.
       setState(prev => ({ ...prev, playing: false }))
     })
-  }, [src])
+  }, [src, ref])
 
   const togglePlay = () => {
     if (!ref.current) return
@@ -161,8 +150,11 @@ function AudioPlayer({ src, onEnded, audioRef }: {
       ref.current.pause()
       setState(prev => ({ ...prev, playing: false }))
     } else {
-      ref.current.play()
-      setState(prev => ({ ...prev, playing: true }))
+      ref.current.currentTime = 0
+      void ref.current.play().then(
+        () => setState(prev => ({ ...prev, playing: true })),
+        () => setState(prev => ({ ...prev, playing: false })),
+      )
     }
   }
 
@@ -186,18 +178,27 @@ function AudioPlayer({ src, onEnded, audioRef }: {
     return `${mins}:${secs.toString().padStart(2, '0')}`
   }
 
-  if (!state.src) return null
+  if (!src) return null
 
   return (
     <div className="space-y-2">
       <audio
         ref={ref}
-        src={state.src}
-        crossOrigin="anonymous"
+        src={src}
         onTimeUpdate={handleTimeUpdate}
+        onPlay={() => setState(prev => ({ ...prev, playing: true }))}
+        onPause={() => setState(prev => ({ ...prev, playing: false }))}
         onEnded={handleEnded}
         onLoadedMetadata={() => setState(prev => ({ ...prev, duration: ref.current?.duration || 0 }))}
         onError={() => {
+          const el = ref.current
+          if (el && fallbackSrc && el.getAttribute('src') !== fallbackSrc) {
+            el.src = fallbackSrc
+            void el.play().catch(() => {
+              setState(prev => ({ ...prev, playing: false }))
+            })
+            return
+          }
           setState(prev => ({ ...prev, playing: false }))
         }}
       />
@@ -207,7 +208,7 @@ function AudioPlayer({ src, onEnded, audioRef }: {
           size="icon"
           className="max-lg:size-10"
           onClick={togglePlay}
-          disabled={!state.src}
+          disabled={!src}
           aria-label={state.playing ? 'Pause' : 'Play'}
         >
           {state.playing ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
@@ -232,22 +233,30 @@ function SynthesisTab({ online }: { online: boolean }) {
   const [speed, setSpeed] = useState(1.0)
   const [format, setFormat] = useState('wav')
   const [audioSrc, setAudioSrc] = useState<string | null>(null)
+  const [blobSrc, setBlobSrc] = useState<string | null>(null)
   const [duration, setDuration] = useState<number | null>(null)
   const [lastError, setLastError] = useState<string | null>(null)
   const audioRef = useRef<HTMLAudioElement>(null)
 
+  const speakInput = { text, voice: DEFAULT_VOICE, language, speed, format }
+
   const synthesizeMutation = useMutation({
-    mutationFn: synthesize,
+    mutationFn: (bypassCache: boolean) => resolveCachedSpeak(speakInput, { bypassCache }),
     onSuccess: (data) => {
       setLastError(null)
-      if (data.success && data.audio_url) {
-        // The backend returns a path like /api/v1/tts/audio/....wav. Studio runs
-        // on a different origin than the API, so absolutify it against the API
-        // origin (which serves WAV and allows this origin via CORS).
-        const absoluteSrc = API_ORIGIN ? `${API_ORIGIN}${data.audio_url}` : data.audio_url
-        setAudioSrc(absoluteSrc)
+      if (data.success && data.playableUrl) {
+        setAudioSrc(data.playableUrl)
+        setBlobSrc(data.blobUrl ?? null)
         setDuration(data.duration_seconds ?? null)
-        toast('Synthesis complete', { description: `Generated ${data.duration_seconds?.toFixed(1)}s of audio` })
+        if (data.fromCache) {
+          toast('Stored clip', { description: 'Replaying the previously synthesized audio for these settings.' })
+        } else {
+          toast('Synthesis complete', {
+            description: data.duration_seconds != null
+              ? `Generated ${data.duration_seconds.toFixed(1)}s of audio`
+              : 'The server returned a playable clip.',
+          })
+        }
       } else {
         setLastError(data.error ?? 'Synthesis returned no audio.')
         toast.error('Synthesis failed', { description: data.error ?? 'Unknown error' })
@@ -259,9 +268,17 @@ function SynthesisTab({ online }: { online: boolean }) {
     },
   })
 
+  useEffect(() => {
+    setAudioSrc(null)
+    setBlobSrc(null)
+    setDuration(null)
+    setLastError(null)
+    // A new text/speed/format/language is a new cache key; drop the player, keep the store.
+  }, [text, language, speed, format])
+
   const handleRetry = () => {
     setLastError(null)
-    synthesizeMutation.mutate({ text, voice: DEFAULT_VOICE, language, speed, format })
+    synthesizeMutation.mutate(true)
   }
 
   const handleSynthesize = () => {
@@ -269,7 +286,25 @@ function SynthesisTab({ online }: { online: boolean }) {
       toast.error('Enter text', { description: 'Please enter text to synthesize' })
       return
     }
-    synthesizeMutation.mutate({ text, voice: DEFAULT_VOICE, language, speed, format })
+    const cached = peekCachedSpeak(speakInput)
+    if (cached) {
+      setLastError(null)
+      setAudioSrc(cached.playableUrl)
+      setBlobSrc(cached.blobUrl)
+      setDuration(cached.durationSeconds)
+      toast('Stored clip', { description: 'Replaying the previously synthesized audio for these settings.' })
+      return
+    }
+    synthesizeMutation.mutate(false)
+  }
+
+  const handleRegenerate = () => {
+    if (!text.trim()) {
+      toast.error('Enter text', { description: 'Please enter text to synthesize' })
+      return
+    }
+    setAudioSrc(null)
+    synthesizeMutation.mutate(true)
   }
 
   return (
@@ -344,24 +379,35 @@ function SynthesisTab({ online }: { online: boolean }) {
           </Select>
         </div>
 
-        <Button
-          onClick={handleSynthesize}
-          disabled={synthesizeMutation.isPending || !text.trim() || !online}
-          className="w-full"
-          size="lg"
-        >
-          {synthesizeMutation.isPending ? (
-            <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Synthesizing...
-            </>
-          ) : (
-            <>
-              <Mic className="mr-2 h-4 w-4" />
-              Synthesize
-            </>
-          )}
-        </Button>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Button
+            onClick={handleSynthesize}
+            disabled={synthesizeMutation.isPending || !text.trim() || !online}
+            className="w-full"
+            size="lg"
+          >
+            {synthesizeMutation.isPending ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Synthesizing...
+              </>
+            ) : (
+              <>
+                <Mic className="mr-2 h-4 w-4" />
+                Synthesize
+              </>
+            )}
+          </Button>
+          <Button
+            onClick={handleRegenerate}
+            disabled={synthesizeMutation.isPending || !text.trim() || !online}
+            className="w-full sm:w-auto"
+            size="lg"
+            variant="outline"
+          >
+            Regenerate
+          </Button>
+        </div>
 
         {lastError && (
           <Alert variant="destructive" className="mt-3">
@@ -382,17 +428,13 @@ function SynthesisTab({ online }: { online: boolean }) {
               <span className="font-medium">Generated Audio</span>
               {duration && <span className="text-xs text-muted-foreground">{duration.toFixed(1)}s</span>}
             </div>
-            <AudioPlayer src={audioSrc} audioRef={audioRef} />
+            <AudioPlayer src={audioSrc} fallbackSrc={blobSrc} audioRef={audioRef} />
             <div className="flex gap-2">
               <Button variant="outline" asChild>
                 <a href={audioSrc} download={`tts-${DEFAULT_VOICE}.${format}`}>
                   <Download className="mr-2 h-4 w-4" />
                   Download
                 </a>
-              </Button>
-              <Button variant="default" onClick={() => audioRef.current?.play()}>
-                <Play className="mr-2 h-4 w-4" />
-                Play
               </Button>
               <Button variant="outline" onClick={() => setAudioSrc(null)}>
                 Clear

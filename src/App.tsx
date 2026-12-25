@@ -1,4 +1,4 @@
-import { Suspense, lazy, useState, type ReactNode } from 'react'
+import { Suspense, lazy, useEffect, useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
@@ -46,6 +46,7 @@ import { Button } from './components/ui/button'
 import { Toaster } from './components/ui/sonner'
 import { TooltipProvider } from './components/ui/tooltip'
 import { queryClient } from './lib/queryClient'
+import { hydrateTtsCache } from './lib/ttsCache'
 import { Skeleton } from './components/Skeleton'
 import { ROLES, can, roleBadge, useAuthMeQuery, type Role } from './lib/auth'
 import {
@@ -191,6 +192,10 @@ function pageFor(path: RoutePath | undefined): ReactNode {
 }
 
 export function App() {
+  useEffect(() => {
+    void hydrateTtsCache()
+  }, [])
+
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>

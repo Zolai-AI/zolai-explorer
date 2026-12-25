@@ -1,8 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  createTtsMemoryStore,
+  putTtsCache,
+  resetTtsCacheMemory,
+  setTtsCacheStore,
+} from '../../lib/ttsCache'
+import {
   fetchTtsGenerations,
   fetchTtsVoice,
   fetchTtsVoices,
+  resolveCachedSpeak,
 } from './api'
 
 function json(body: unknown, status = 200): Response {
@@ -17,9 +24,13 @@ let fetchMock: ReturnType<typeof vi.fn>
 beforeEach(() => {
   fetchMock = vi.fn(async () => json({ count: 0, voices: [] }))
   vi.stubGlobal('fetch', fetchMock)
+  resetTtsCacheMemory()
+  setTtsCacheStore(createTtsMemoryStore())
 })
 
 afterEach(() => {
+  resetTtsCacheMemory()
+  setTtsCacheStore(null)
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
@@ -85,5 +96,71 @@ describe('fetchTtsGenerations — GET /api/v1/tts/generations', () => {
     const [url] = fetchMock.mock.calls.at(-1) as [string, RequestInit]
     expect(url).toBe('/api/v1/tts/generations?limit=10')
     expect(url).not.toContain('batch_id')
+  })
+})
+
+const SPEAK_INPUT = {
+  text: 'pasian',
+  voice: 'zolai-default',
+  language: 'ctd',
+  speed: 1,
+  format: 'wav',
+}
+
+function wav(): Response {
+  return new Response(new Blob(['RIFF'], { type: 'audio/wav' }), {
+    status: 200,
+    headers: { 'content-type': 'audio/wav' },
+  })
+}
+
+describe('resolveCachedSpeak', () => {
+  it('skips POST /tts/synthesize on a blob cache hit', async () => {
+    await putTtsCache(SPEAK_INPUT, {
+      audioUrl: '/tts/audio/cached.wav',
+      blob: new Blob(['RIFF'], { type: 'audio/wav' }),
+      durationSeconds: 0.5,
+      remotePlayableUrl: '/tts/audio/cached.wav',
+    })
+
+    const resolved = await resolveCachedSpeak(SPEAK_INPUT)
+
+    expect(resolved.success).toBe(true)
+    expect(resolved.fromCache).toBe(true)
+    expect(resolved.playableUrl).toBe('/tts/audio/cached.wav')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('regenerates when a URL-only cache entry 404s', async () => {
+    await putTtsCache(SPEAK_INPUT, {
+      audioUrl: '/tts/audio/gone.wav',
+      blob: null,
+      remotePlayableUrl: '/tts/audio/gone.wav',
+    })
+
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      const href = String(url)
+      if (init?.method === 'POST') {
+        return json({
+          success: true,
+          audio_url: '/tts/audio/fresh.wav',
+          duration_seconds: 0.6,
+          voice: 'zolai-default',
+          language: 'ctd',
+        })
+      }
+      if (href.includes('gone.wav')) return new Response('', { status: 404 })
+      if (href.includes('fresh.wav')) return wav()
+      return json({ count: 0, voices: [] })
+    })
+
+    const resolved = await resolveCachedSpeak(SPEAK_INPUT)
+
+    expect(resolved.success).toBe(true)
+    expect(resolved.fromCache).toBe(false)
+    expect(resolved.audioUrl).toBe('/tts/audio/fresh.wav')
+    const posts = fetchMock.mock.calls.filter((call) => (call[1] as RequestInit | undefined)?.method === 'POST')
+    expect(posts).toHaveLength(1)
+    expect(String(posts[0]?.[0])).toContain('/tts/synthesize')
   })
 })
