@@ -35,7 +35,7 @@
 
 - **Application database**: N/A — source: package.json, README.md. The API and `data/zolai.db` are maintained in `zolai-core` (source: AGENTS.md).
 - **Browser storage**: API key in `localStorage` under `zolai.apiKey`; session token in `sessionStorage` under `zolai.session` (source: README.md, AGENTS.md).
-- **TTS clip cache**: synthesized WAVs keyed by text/voice/language/speed/format live in memory (object URLs) and IndexedDB (`zolai.ttsCache`) so Speak replays a stored clip instead of regenerating (source: `src/lib/ttsCache.ts`).
+- **TTS clip cache**: synthesized WAVs keyed by text/voice/language/speed/format live in IndexedDB (`zolai.ttsCache`); Speak plays the stored server WAV and keeps the blob as a load fallback so the same clip is not regenerated (source: `src/lib/ttsCache.ts`).
 - **Static assets**: `dist/` is rsync'd to `/var/www/zolai-studio` and served by nginx (source: README.md, AGENTS.md).
 - **React Query cache**: runtime response cache; minted secrets are deliberately not React Query mutations (source: AGENTS.md).
 

@@ -200,8 +200,7 @@ function remember(stored: TtsStoredClip, remotePlayableUrl: string): TtsCachedCl
   }
   const remote = playableAudioUrl(remotePlayableUrl || stored.audioUrl)
   const blobUrl = stored.blob !== null ? objectUrlFor(stored.blob) : null
-  // Play the server WAV. Studio CSP allows 'self' / the API origin; blob: media
-  // is rejected unless media-src lists blob:, which the local one-port host does not.
+  // Play the server WAV. The stored blob remains available as a load fallback.
   const playableUrl = remote || blobUrl || ''
   const cached: TtsCachedClip = { ...stored, playableUrl, blobUrl }
   memory.set(stored.key, cached)
