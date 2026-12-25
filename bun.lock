@@ -10,7 +10,7 @@
         "@hookform/resolvers": "5.9.1",
         "@tanstack/react-query": "5.104.1",
         "@tanstack/react-table": "9.2.4",
-        "@zolai/ai-kit": "link:@zolai/ai-kit",
+        "@zolai/ai-kit": "file:../zolai-ai-kit-ssh",
         "class-variance-authority": "0.7.1",
         "clsx": "^2.1.1",
         "cmdk": "^1.1.1",
@@ -389,7 +389,7 @@
 
     "@vitest/spy": ["@vitest/spy@5.0.3", "", {}, "sha512-XhFysQTB8AZ+P4gMi+Lpo99vg2AZi0qKpaB9yXQl37+CaMEAPO3iH/wGVnSyL5MPERiLezpqTVtrR6UZH5GCXg=="],
 
-    "@zolai/ai-kit": ["@zolai/ai-kit@link:@zolai/ai-kit", {}],
+    "@zolai/ai-kit": ["@zolai/ai-kit@file:../zolai-ai-kit-ssh", { "dependencies": { "lucide-react": "^0.475.0" }, "devDependencies": { "@types/bun": "^1.4.2", "@types/react": "^19.0.0", "typescript": "~5.9.3" }, "peerDependencies": { "@tanstack/react-query": "5.104.1", "clsx": "^2.1.1", "react": "^19.0.0", "tailwind-merge": "^3.7.0", "typescript": "~5.9.3" }, "optionalPeers": ["react", "typescript"] }],
 
     "accepts": ["accepts@2.0.0", "", { "dependencies": { "mime-types": "^3.0.0", "negotiator": "^1.0.0" } }, "sha512-5cvg6CtKwfgdmVqY1WIiXKc3Q1bkRqGLi+2W/6ao+6Y7gu/RCwRuAhGEzh5B4KlszSuTLgZYuqFqo5bImjNKng=="],
 
@@ -1066,6 +1066,8 @@
     "@tailwindcss/oxide-wasm32-wasi/@tybys/wasm-util": ["@tybys/wasm-util@0.10.4", "", { "dependencies": { "tslib": "^2.4.0" }, "bundled": true }, "sha512-W3c4gRigFS0T/Ma4qIYF3GDAc5AQdHb1yL5znJT1Zv1YaD9Kitx656wBjvr19qbiosmZT8lWDM5BEMynUqX65A=="],
 
     "@tailwindcss/oxide-wasm32-wasi/tslib": ["tslib@2.8.1", "", { "bundled": true }, "sha512-oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w=="],
+
+    "@zolai/ai-kit/lucide-react": ["lucide-react@0.475.0", "", { "peerDependencies": { "react": "^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0" } }, "sha512-NJzvVu1HwFVeZ+Gwq2q00KygM1aBhy/ZrhY9FsAgJtpB+E4R7uxRk9M2iKvHa6/vNxZydIB59htha4c2vvwvVg=="],
 
     "body-parser/content-type": ["content-type@2.1.0", "", {}, "sha512-mj7UPXE0jaqaOsukNZRUEfEi2AcL7C/vwmwcHV0O97eO1E1pxBZuyjlZrx5seTaNBg1U6+o35wpa35Qfcc+7ag=="],
 
