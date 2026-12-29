@@ -47,6 +47,11 @@ export const METRICS_URL: string = `${API_ORIGIN}/metrics`
 /** Review workbench (server-rendered HTML) — link out only. */
 export const REVIEW_URL: string = `${API_ORIGIN}/review/`
 
+/** Public MCP endpoint — any model connects here to become natively expert in
+ *  Zolai without training (zolai_system_prompt, zolai_context,
+ *  dictionary_lookup, rag_search, grammar_check, pos_list ... public, no key). */
+export const MCP_URL: string = 'https://mcp.zolai.space/mcp'
+
 export const REQUEST_TIMEOUT_MS = 15_000
 
 /** Headroom for server-side agent, assistant, and RAG work (server budget: 60s). */

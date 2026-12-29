@@ -4,19 +4,27 @@ import {
   ArrowRight,
   BookOpen,
   Boxes,
+  Check,
   Database,
   ExternalLink,
   FileCode2,
   GitCommit,
   HeartPulse,
+  List,
   MessageSquareQuote,
   Scale,
   ScanText,
   ScrollText,
   Search,
   Sparkles,
+  Zap,
 } from 'lucide-react'
-import { useKnowledgeVersion, useFoundationStats, useStatistics } from '../features/data/api'
+import {
+  useKnowledgeVersion,
+  useFoundationStats,
+  useStatistics,
+} from '../features/data/api'
+import { MCP_URL } from '../lib/api'
 import { useHealth } from '../components/HealthPill'
 import { Card } from '../components/Card'
 import { DataFreshness } from '../components/DataFreshness'
@@ -32,6 +40,7 @@ import { CorpusChart, CurationChart, PipelineChart } from '../components/Charts'
 import { Button } from '../components/ui/button'
 import { DOCS_URL, METRICS_URL, REVIEW_URL } from '../lib/api'
 import { ENDPOINTS_BY_ID, publicPath } from '../lib/endpoints'
+import type { FoundationStats } from '../lib/schemas'
 import { maxValue, rowIndexLabel, shareLabel, zeroBasedBarPercent } from '../lib/charts'
 import { formatCount, formatTimestamp, formatUptime } from '../lib/format'
 import { collectionPath, pathOf, wordPath } from '../lib/routes'
@@ -75,6 +84,26 @@ const TILE_MAP: {
   { match: /^evidence$/i, label: 'Evidence records', source: 'evidence', icon: FileCode2, accent: true },
   { match: /^KG nodes$/i, label: 'KG nodes', source: 'KG nodes', icon: Database },
   { match: /^KG edges$/i, label: 'KG edges', source: 'KG edges', icon: Database },
+]
+
+/**
+ * Foundation pipeline counters from `/foundation/stats` — an optional surface
+ * that only exists when the deployment registers the foundation router. These
+ * complement the collection-count tiles above with data-quality and curation
+ * health (review pending/resolved, canonical vs raw, evidence, batches).
+ */
+const FOUNDATION_TILES: {
+  key: keyof FoundationStats
+  label: string
+  icon: typeof Database
+}[] = [
+  { key: 'raw_count', label: 'Raw items', icon: Database },
+  { key: 'staging_count', label: 'Staging', icon: ScanText },
+  { key: 'canonical_count', label: 'Canonical', icon: BookOpen },
+  { key: 'evidence_count', label: 'Evidence', icon: FileCode2 },
+  { key: 'review_pending_count', label: 'Review pending', icon: List },
+  { key: 'review_resolved_count', label: 'Review resolved', icon: Check },
+  { key: 'batches_count', label: 'Batches', icon: Boxes },
 ]
 
 const QUICK_JUMPS = [
@@ -249,6 +278,29 @@ export function Dashboard() {
                 early={typeof tile.value === 'number' && tile.value <= EARLY_STAGE_MAX}
                 to={tile.to}
                 hint="Open in Data"
+              />
+            ))}
+          </StatGrid>
+        )}
+      </section>
+
+      <section aria-label="Pipeline health">
+        {foundation.isPending ? (
+          <SkeletonGrid />
+        ) : foundation.isError ? (
+          <Empty
+            title="Pipeline health not exposed"
+            hint={`GET ${publicPath(ENDPOINTS_BY_ID['foundation.stats'])} answered with an error — this deployment does not register the foundation router, so curation counters are unavailable here.`}
+          />
+        ) : (
+          <StatGrid columns={4}>
+            {FOUNDATION_TILES.map((tile) => (
+              <StatTile
+                key={tile.label}
+                label={tile.label}
+                value={foundation.data?.[tile.key] ?? null}
+                icon={<tile.icon className="size-4" />}
+                hint="Pipeline count"
               />
             ))}
           </StatGrid>
@@ -430,6 +482,49 @@ export function Dashboard() {
             </li>
           ))}
         </ul>
+      </Card>
+
+      <Card
+        title="Native Zolai expert — connect any model"
+        subtitle="Any AI model answers in Zolai without training, via the public MCP"
+        actions={<Zap className="text-muted-foreground/70" aria-hidden />}
+      >
+        <p className="text-sm text-muted-foreground mb-3">
+          Connect any MCP client (Claude Desktop, Cursor, VS Code, ChatGPT) to{' '}
+          <code className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded">{MCP_URL}</code>
+          . No API key and no training needed — every Zolai answer comes from the
+          corpus and is labelled when it is not attested.
+        </p>
+        <dl className="grid gap-2 text-sm mb-3">
+          <div className="flex flex-col gap-1">
+            <dt className="text-xs font-semibold text-muted-foreground uppercase">
+              Public tools (no key)
+            </dt>
+            <dd className="text-xs text-muted-foreground leading-relaxed">
+              zolai_system_prompt · zolai_context · dictionary_lookup · rag_search ·
+              grammar_check · pos_list · translate_zo_to_myanmar · ipa_round_trip
+            </dd>
+          </div>
+        </dl>
+        <div className="mb-3">
+          <p className="text-[11px] font-semibold text-muted-foreground uppercase mb-1.5">
+            Claude Desktop config
+          </p>
+          <pre className="text-xs font-mono bg-muted p-3 rounded overflow-x-auto">
+            {`{
+  "mcpServers": {
+    "zolai": {
+      "url": "${MCP_URL}"
+    }
+  }
+}`}
+          </pre>
+        </div>
+        <p className="text-[11px] text-muted-foreground leading-relaxed">
+          Honesty contract: Zolai text is never corrected or invented. All rows are
+          marked review_status='unverified' until a fluent speaker reviews them.
+          Bible-derived content is reference-only.
+        </p>
       </Card>
     </div>
   )
