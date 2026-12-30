@@ -11,7 +11,13 @@
 # This script NEVER edits nginx and never touches the API vhost: the studio
 # document root is a plain static directory, so shipping a new bundle needs
 # nothing but rsync.
-
+#
+# The route registry step (issue #38) should be added here:
+#   1. Walk `PAGES` from `src/lib/routes.ts` after the build.
+#   2. Copy `dist/index.html` to `dist/<route>/index.html` for each static route.
+#   3. Parameterised routes (`/word/:word`) get a `location ~ ^/word/ { try_files /word/index.html =404; }` block.
+#   3. `location /` keeps `try_files $uri $uri/ =404`, so an unknown path is genuinely 404 while every registered path still resolves.
+#
 set -euo pipefail
 
 REMOTE_HOST="${ZOLAI_DEPLOY_HOST:-pcore-server}"
