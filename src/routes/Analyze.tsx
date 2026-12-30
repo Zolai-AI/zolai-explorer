@@ -200,15 +200,14 @@ export function Analyze() {
 function SentenceResult({ data }: { data: SentenceAnalysis }) {
   const hasPos = data.pos.length > 0
   const hasEntities = data.entities.length > 0
-  const grammarKeys = Object.keys(data.grammar ?? {})
 
   return (
     <div className="flex flex-col gap-4">
       <StatGrid columns={4}>
-        <Metric label="Tokens" value={data.tokens.length} />
+        <Metric label="Tokens" value={data.token_count || data.tokens.length} />
         <Metric label="POS tags" value={hasPos ? data.pos.length : '—'} />
         <Metric label="Entities" value={hasEntities ? data.entities.length : '—'} />
-        <Metric label="Grammar keys" value={grammarKeys.length > 0 ? grammarKeys.length : '—'} />
+        <Metric label="Language" value={data.language || '—'} />
       </StatGrid>
 
       <Card title="Tokens">
@@ -253,11 +252,19 @@ function SentenceResult({ data }: { data: SentenceAnalysis }) {
         )}
       </Card>
 
-      <Card title="Entities and provenance">
+      <Card title="Analysis" subtitle={`source: ${data.analysis_source}`}>
+        {Object.keys(data.analysis).length > 0 ? (
+          <RawJson data={data.analysis} label="returned sentence analysis" />
+        ) : (
+          <Empty compact title="Analysis unavailable" hint={`analysis_source=${data.analysis_source}`} />
+        )}
+      </Card>
+
+      <Card title="Entities and provenance" subtitle={`entities_source=${data.entities_source}`}>
         {hasEntities ? (
           <RawJson data={data.entities} label="returned entities" />
         ) : (
-          <Empty compact title="Entities unavailable" hint="No entities or entity provenance were returned by the endpoint." />
+          <Empty compact title="Entities unavailable" hint={`entities_source=${data.entities_source}`} />
         )}
       </Card>
 

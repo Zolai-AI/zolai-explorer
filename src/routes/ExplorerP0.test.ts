@@ -22,10 +22,14 @@ describe('Explorer P0 honesty guards', () => {
     expect(code).toContain('Model judgement unavailable')
   })
 
-  it('keeps public Assistant free of browser-supplied credentials', () => {
+  it('keeps Assistant BYOK controls behind the server-role admin gate', () => {
     const code = source('Assistant')
-    expect(code).not.toMatch(/type=["']password["']/)
-    expect(code).not.toContain('apiKey')
+    expect(code).toContain("return can(role, 'admin') && mode === 'admin'")
+    expect(code).toContain('canUseAdminAssistantCredentials(role, activeMode)')
+    expect(code).toContain('id="assistant-admin-api-key"')
+    expect(code).toContain('id="assistant-admin-user-provider"')
+    expect(code).toContain("mode: 'public', selection, extras")
+    expect(code).not.toContain("mode: 'public', selection, extras, credentials")
   })
 
   it('labels orchestra confidence as a reported or configured heuristic', () => {

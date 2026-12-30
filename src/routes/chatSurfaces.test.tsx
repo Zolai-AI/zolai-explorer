@@ -12,7 +12,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { describe, expect, it } from 'vitest'
 import { Login } from './Login'
-import { Assistant, answerFrameCopy, ToolsPanel } from './Assistant'
+import { Assistant, answerFrameCopy, canUseAdminAssistantCredentials, ToolsPanel } from './Assistant'
 import type { ChatResponse } from '../lib/schemas'
 
 function render(ui: React.ReactElement): string {
@@ -79,6 +79,16 @@ describe('Assistant — the chatbox is the page', () => {
 
   it('tells the visitor no key is needed', () => {
     expect(html).toMatch(/No key needed/i)
+  })
+})
+
+describe('Assistant admin BYOK gate', () => {
+  it('follows the server role and admin mode', () => {
+    expect(canUseAdminAssistantCredentials('anonymous', 'admin')).toBe(false)
+    expect(canUseAdminAssistantCredentials('member', 'admin')).toBe(false)
+    expect(canUseAdminAssistantCredentials('admin', 'admin')).toBe(true)
+    expect(canUseAdminAssistantCredentials('superadmin', 'admin')).toBe(true)
+    expect(canUseAdminAssistantCredentials('superadmin', 'public')).toBe(false)
   })
 })
 

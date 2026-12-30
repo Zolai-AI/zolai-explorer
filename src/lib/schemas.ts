@@ -206,6 +206,13 @@ export const SentenceAnalysisSchema = z.object({
   pos: strArray,
   grammar: z.array(record).catch([]),
   entities: z.array(record).catch([]),
+  // Additive Core metadata. Older responses omit these fields, so provenance
+  // degrades to the server's explicit unavailable state rather than a guess.
+  analysis: record,
+  analysis_source: z.string().catch('unavailable'),
+  entities_source: z.string().catch('unavailable'),
+  token_count: num,
+  language: str,
 })
 export type SentenceAnalysis = z.infer<typeof SentenceAnalysisSchema>
 

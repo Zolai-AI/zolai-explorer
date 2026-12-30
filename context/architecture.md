@@ -45,6 +45,7 @@
 - API key sign-in verifies against `GET /api/v1/auth/me` before storing; username/password sign-in uses `POST /api/v1/auth/login` and stores a session token (source: README.md, AGENTS.md).
 - Exactly one credential is sent: session wins, else key, never both; each sign-in path ends the other (source: AGENTS.md).
 - Roles come only from the server's `GET /auth/me`; `<RequireRole>` shows a prompt, never a guessed 404 (source: AGENTS.md).
+- Public assistant bodies never carry credentials; only the admin assistant route accepts per-request `api_key` and `user_provider`, exposed after `/auth/me` reports admin or superadmin (source: `src/features/assistant/api.ts`, `src/routes/Assistant.tsx`).
 - Minted plaintext secrets are shown once and dropped; stored keys are only ever displayed masked (source: AGENTS.md).
 
 ## System Design & Infrastructure

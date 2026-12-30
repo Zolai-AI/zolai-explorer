@@ -284,6 +284,29 @@ describe('analyze', () => {
     expect(parsed.pos).toEqual([])
     expect(parsed.grammar).toEqual([])
     expect(parsed.entities).toEqual([])
+    expect(parsed.analysis).toEqual({})
+    expect(parsed.analysis_source).toBe('unavailable')
+    expect(parsed.entities_source).toBe('unavailable')
+    expect(parsed.token_count).toBe(0)
+    expect(parsed.language).toBe('')
+  })
+
+  it('retains additive sentence analysis metadata from Core', () => {
+    const parsed = SentenceAnalysisSchema.parse({
+      text: 'Pasian om hi.',
+      tokens: ['pasian', 'om', 'hi'],
+      analysis: { status: 'tokenized' },
+      analysis_source: 'discovery',
+      entities_source: 'unavailable',
+      token_count: 3,
+      language: 'zom',
+    })
+
+    expect(parsed.analysis).toEqual({ status: 'tokenized' })
+    expect(parsed.analysis_source).toBe('discovery')
+    expect(parsed.entities_source).toBe('unavailable')
+    expect(parsed.token_count).toBe(3)
+    expect(parsed.language).toBe('zom')
   })
 
   it('parses the live thin /analyze/paragraph analysis block', () => {

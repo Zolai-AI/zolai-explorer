@@ -90,7 +90,11 @@ export function Playground() {
     if (!clean || pending) return
     setPending(true)
     setError(null)
-    postAssistantChat(clean, activeMode, selection, extras)
+    postAssistantChat(
+      activeMode === 'admin'
+        ? { message: clean, mode: 'admin', selection, extras }
+        : { message: clean, mode: 'public', selection, extras },
+    )
       .then((response) => {
         setHistory((previous) => [
           ...previous,

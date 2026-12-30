@@ -9,6 +9,7 @@ import {
   ThumbsDown,
   SlidersHorizontal,
   Sparkles,
+  KeyRound,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import {
@@ -36,7 +37,7 @@ import { Input } from '../components/ui/input'
 import { Switch } from '../components/ui/switch'
 import { Textarea } from '../components/ui/textarea'
 import { Field, FieldDescription, FieldLabel } from '../components/ui/field'
-import { can, useRole } from '../lib/auth'
+import { can, useRole, type Role } from '../lib/auth'
 import { formatCount, formatScore } from '../lib/format'
 import { apiPost } from '../lib/api'
 import { documentedPath, endpointPath } from '../lib/endpoints'
@@ -47,6 +48,10 @@ type Exchange = {
   text: string
   mode: AssistantMode
   response?: ChatResponse
+}
+
+export function canUseAdminAssistantCredentials(role: Role, mode: AssistantMode): boolean {
+  return can(role, 'admin') && mode === 'admin'
 }
 
 /**
@@ -122,6 +127,8 @@ export function Assistant() {
   // resolving its own configured provider.
   const [selection, setSelection] = useState<ProviderSelection>({ provider: '', model: '' })
   const [showAdvanced, setShowAdvanced] = useState(false)
+  const [adminApiKey, setAdminApiKey] = useState('')
+  const [adminUserProvider, setAdminUserProvider] = useState('')
   const [history, setHistory] = useState<Exchange[]>([])
   const chat = useAssistantChat()
   // Single-flight guard: `chat.isPending` only flips on the next render, so a
@@ -137,16 +144,23 @@ export function Assistant() {
       const clean = text.trim()
       if (!clean || submitting.current || chat.isPending) return
       submitting.current = true
+      const extras = {
+        vibe,
+        systemPrompt: systemPrompt.trim() || undefined,
+      }
       chat.mutate(
-        {
-          message: clean,
-          mode: activeMode,
-          selection,
-          extras: {
-            vibe,
-            systemPrompt: systemPrompt.trim() || undefined,
-          },
-        },
+        activeMode === 'admin'
+          ? {
+              message: clean,
+              mode: 'admin',
+              selection,
+              extras,
+              credentials: {
+                apiKey: adminApiKey || undefined,
+                userProvider: adminUserProvider || undefined,
+              },
+            }
+          : { message: clean, mode: 'public', selection, extras },
         {
           onSuccess: (response) => {
             setHistory((previous) => [
@@ -168,7 +182,7 @@ export function Assistant() {
         },
       )
     },
-    [activeMode, chat, selection, vibe, systemPrompt],
+    [activeMode, adminApiKey, adminUserProvider, chat, selection, vibe, systemPrompt],
   )
 
   const submit = useCallback(
@@ -455,6 +469,47 @@ export function Assistant() {
                 idPrefix="assistant-target"
                 disabled={chat.isPending}
               />
+
+              {canUseAdminAssistantCredentials(role, activeMode) && (
+                <div className="grid grid-cols-1 gap-3 border-t border-border/60 pt-3 sm:grid-cols-2">
+                  <Field>
+                    <FieldLabel htmlFor="assistant-admin-user-provider">User provider</FieldLabel>
+                    <Input
+                      id="assistant-admin-user-provider"
+                      value={adminUserProvider}
+                      onChange={(event) => setAdminUserProvider(event.target.value)}
+                      autoComplete="off"
+                      spellCheck={false}
+                      placeholder="Core provider adapter"
+                      className="h-10 font-mono text-sm"
+                      disabled={chat.isPending}
+                    />
+                    <FieldDescription>
+                      Optional Core <span className="font-mono">user_provider</span> override for this admin request.
+                    </FieldDescription>
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor="assistant-admin-api-key">Provider API key</FieldLabel>
+                    <div className="relative">
+                      <KeyRound className="pointer-events-none absolute top-3 left-3 size-4 text-muted-foreground" aria-hidden />
+                      <Input
+                        id="assistant-admin-api-key"
+                        type="password"
+                        value={adminApiKey}
+                        onChange={(event) => setAdminApiKey(event.target.value)}
+                        autoComplete="off"
+                        spellCheck={false}
+                        placeholder="Per-request key"
+                        className="h-10 pl-9 font-mono text-sm"
+                        disabled={chat.isPending}
+                      />
+                    </div>
+                    <FieldDescription>
+                      Sent as <span className="font-mono">api_key</span> only to the admin route. Studio does not store it.
+                    </FieldDescription>
+                  </Field>
+                </div>
+              )}
 
             </div>
           )}

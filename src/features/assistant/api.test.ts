@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   ASSISTANT_TIMEOUT_MS,
-  assistantChatBody,
+  adminAssistantChatBody,
   assistantChatPath,
   postAssistantChat,
+  publicAssistantChatBody,
 } from './api'
 import { ApiError } from '../../lib/api'
+import type { AssistantChatRequest } from './api'
 import type { ProviderSelection } from '../../lib/schemas'
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -58,13 +60,13 @@ describe('assistantChatPath', () => {
   })
 })
 
-describe('assistantChatBody', () => {
+describe('publicAssistantChatBody', () => {
   it('carries the message alone when nothing was chosen or pasted', () => {
-    expect(assistantChatBody('what is pasian?')).toEqual({ message: 'what is pasian?' })
+    expect(publicAssistantChatBody('what is pasian?')).toEqual({ message: 'what is pasian?' })
   })
 
   it('includes provider and model but no body credential', () => {
-    const body = assistantChatBody('hi', { provider: 'row-a', model: 'model-1' })
+    const body = publicAssistantChatBody('hi', { provider: 'row-a', model: 'model-1' })
 
     expect(body).toEqual({
       message: 'hi',
@@ -74,7 +76,7 @@ describe('assistantChatBody', () => {
   })
 
   it('omits empty provider/model fields instead of sending blanks', () => {
-    expect(assistantChatBody('hi', { provider: '', model: '' })).toEqual({ message: 'hi' })
+    expect(publicAssistantChatBody('hi', { provider: '', model: '' })).toEqual({ message: 'hi' })
   })
 
   it('never sends user_provider — the client never names a vendor', () => {
@@ -84,9 +86,12 @@ describe('assistantChatBody', () => {
       provider: 'row-a',
       model: 'model-1',
       user_provider: 'a-vendor',
+      api_key: 'test-key-placeholder',
+      token: 'test-token-placeholder',
+      authorization: 'Bearer test-token-placeholder',
     } as unknown as ProviderSelection
 
-    const body = assistantChatBody('hi', legacy)
+    const body = publicAssistantChatBody('hi', legacy)
 
     expect(body).toEqual({
       message: 'hi',
@@ -97,10 +102,18 @@ describe('assistantChatBody', () => {
     expect(JSON.stringify(body)).not.toContain('user_provider')
   })
 
-  it('sends that same shape over the wire, and still no user_provider', async () => {
+  it('sends no body credentials over the public transport', async () => {
     fetchMock.mockResolvedValue(jsonResponse(RETRIEVAL_ONLY))
 
-    await postAssistantChat('hi', 'public', { provider: 'row-a', model: 'model-1' })
+    const legacyPublicRequest = {
+      message: 'hi',
+      mode: 'public',
+      selection: { provider: 'row-a', model: 'model-1' },
+      credentials: { apiKey: 'test-key-placeholder', userProvider: 'custom-provider' },
+      token: 'test-token-placeholder',
+      authorization: 'Bearer test-token-placeholder',
+    } as unknown as AssistantChatRequest
+    await postAssistantChat(legacyPublicRequest)
 
     const [url, init] = lastCall()
     expect(url).toBe('/api/v1/assistant/chat')
@@ -111,6 +124,42 @@ describe('assistantChatBody', () => {
     })
     expect(String(init.body)).not.toContain('user_provider')
     expect(String(init.body)).not.toContain('api_key')
+    expect(String(init.body)).not.toContain('token')
+    expect(String(init.body)).not.toContain('authorization')
+  })
+})
+
+describe('adminAssistantChatBody', () => {
+  it('retains the Core per-request api_key and user_provider contract', () => {
+    expect(adminAssistantChatBody(
+      'hi',
+      { provider: 'row-a', model: 'model-1' },
+      undefined,
+      { apiKey: ' test-key-placeholder ', userProvider: ' custom-provider ' },
+    )).toEqual({
+      message: 'hi',
+      provider: 'row-a',
+      model: 'model-1',
+      api_key: 'test-key-placeholder',
+      user_provider: 'custom-provider',
+    })
+  })
+
+  it('sends admin BYOK fields only to the admin route', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(RETRIEVAL_ONLY))
+    await postAssistantChat({
+      message: 'hi',
+      mode: 'admin',
+      credentials: { apiKey: 'test-key-placeholder', userProvider: 'custom-provider' },
+    })
+
+    const [url, init] = lastCall()
+    expect(url).toBe('/api/v1/admin/assistant/chat')
+    expect(JSON.parse(String(init.body))).toEqual({
+      message: 'hi',
+      api_key: 'test-key-placeholder',
+      user_provider: 'custom-provider',
+    })
   })
 })
 
@@ -118,7 +167,7 @@ describe('postAssistantChat', () => {
   it('POSTs the message to the public route and parses citations', async () => {
     fetchMock.mockResolvedValue(jsonResponse(RETRIEVAL_ONLY))
 
-    const res = await postAssistantChat('what is pasian?')
+    const res = await postAssistantChat({ message: 'what is pasian?' })
 
     const [url, init] = lastCall()
     expect(url).toBe('/api/v1/assistant/chat')
@@ -131,7 +180,7 @@ describe('postAssistantChat', () => {
   it('defaults to the public route when no mode is passed', async () => {
     fetchMock.mockResolvedValue(jsonResponse(RETRIEVAL_ONLY))
 
-    await postAssistantChat('pasian?')
+    await postAssistantChat({ message: 'pasian?' })
 
     expect(lastCall()[0]).toBe('/api/v1/assistant/chat')
   })
@@ -139,7 +188,7 @@ describe('postAssistantChat', () => {
   it('POSTs to the admin route when asked', async () => {
     fetchMock.mockResolvedValue(jsonResponse({ ...RETRIEVAL_ONLY, retrieval_only: false }))
 
-    await postAssistantChat('hi', 'admin')
+    await postAssistantChat({ message: 'hi', mode: 'admin' })
 
     const [url, init] = lastCall()
     expect(url).toBe('/api/v1/admin/assistant/chat')
@@ -156,7 +205,7 @@ describe('postAssistantChat', () => {
   it('keeps retrieval_only=true through parsing so the UI can label honestly', async () => {
     fetchMock.mockResolvedValue(jsonResponse(RETRIEVAL_ONLY))
 
-    const res = await postAssistantChat('pasian?')
+    const res = await postAssistantChat({ message: 'pasian?' })
 
     expect(res.retrieval_only).toBe(true)
     expect(res.provider).toBe('')
@@ -166,7 +215,7 @@ describe('postAssistantChat', () => {
   it('surfaces a 401 from the admin route as an ApiError', async () => {
     fetchMock.mockResolvedValue(jsonResponse({ detail: 'admin role required' }, 401))
 
-    await expect(postAssistantChat('hi', 'admin')).rejects.toSatisfy(
+    await expect(postAssistantChat({ message: 'hi', mode: 'admin' })).rejects.toSatisfy(
       (err: unknown) => err instanceof ApiError && err.status === 401,
     )
   })

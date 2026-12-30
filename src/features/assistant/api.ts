@@ -27,6 +27,11 @@ export function assistantChatPath(mode: AssistantMode): string {
   return endpointPath(mode === 'admin' ? 'assistant.chat.admin' : 'assistant.chat.public')
 }
 
+export interface AdminAssistantCredentials {
+  apiKey?: string
+  userProvider?: string
+}
+
 /**
  * Body builder — `provider` / `model` are an **optional** per-request override
  * (Phase B): absent when nothing was chosen, so the server keeps its own
@@ -37,7 +42,7 @@ export function assistantChatPath(mode: AssistantMode): string {
  * the client — the target is always the catalog selection above, and a key for
  * one vendor is meaningless against another row's `base_url`.
  */
-export function assistantChatBody(
+export function publicAssistantChatBody(
   message: string,
   selection?: ProviderSelection,
   extras?: ChatExtras,
@@ -52,17 +57,44 @@ export function assistantChatBody(
   return body
 }
 
-export async function postAssistantChat(
+/** Admin Core contract: optional BYOK fields apply to this request only. */
+export function adminAssistantChatBody(
   message: string,
-  mode: AssistantMode = 'public',
   selection?: ProviderSelection,
   extras?: ChatExtras,
-): Promise<ChatResponse> {
+  credentials?: AdminAssistantCredentials,
+): Record<string, unknown> {
+  const body = publicAssistantChatBody(message, selection, extras)
+  if (credentials?.apiKey?.trim()) body.api_key = credentials.apiKey.trim()
+  if (credentials?.userProvider?.trim()) body.user_provider = credentials.userProvider.trim()
+  return body
+}
+
+export type AssistantChatRequest =
+  | {
+      message: string
+      mode?: 'public'
+      selection?: ProviderSelection
+      extras?: ChatExtras
+    }
+  | {
+      message: string
+      mode: 'admin'
+      selection?: ProviderSelection
+      extras?: ChatExtras
+      credentials?: AdminAssistantCredentials
+    }
+
+export async function postAssistantChat(request: AssistantChatRequest): Promise<ChatResponse> {
+  const mode = request.mode ?? 'public'
+  const body = request.mode === 'admin'
+    ? adminAssistantChatBody(request.message, request.selection, request.extras, request.credentials)
+    : publicAssistantChatBody(request.message, request.selection, request.extras)
   return parseOrThrow(
     ChatResponseSchema,
     await apiPost<unknown>(
       assistantChatPath(mode),
-      assistantChatBody(message, selection, extras),
+      body,
       { timeoutMs: ASSISTANT_TIMEOUT_MS },
     ),
     'assistant chat',
@@ -71,17 +103,7 @@ export async function postAssistantChat(
 
 export function useAssistantChat() {
   return useMutation({
-    mutationFn: ({
-      message,
-      mode = 'public',
-      selection,
-      extras,
-    }: {
-      message: string
-      mode?: AssistantMode
-      selection?: ProviderSelection
-      extras?: ChatExtras
-    }): Promise<ChatResponse> => postAssistantChat(message, mode, selection, extras),
+    mutationFn: (request: AssistantChatRequest): Promise<ChatResponse> => postAssistantChat(request),
   })
 }
 
