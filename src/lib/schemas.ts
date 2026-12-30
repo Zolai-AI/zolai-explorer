@@ -1181,7 +1181,7 @@ export type SentenceList = z.infer<typeof SentenceListSchema>
 
 /* ---------------------------------------------------------------- pos */
 
-/** One POS tag — `GET/POST/PATCH /api/v1/pos`. */
+/** One POS tag — public `GET /api/v1/pos`; writes use `/api/v1/admin/pos`. */
 export const PosEntrySchema = z.object({
   id: num.nullish().catch(null),
   tag: str,

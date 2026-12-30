@@ -1,7 +1,7 @@
 /**
  * POS page — part-of-speech registry (controlled vocabulary of Zolai tags).
  *
- * GET /api/v1/pos is public. POST/PATCH /api/v1/pos are admin-only. No mock data.
+ * GET /api/v1/pos is public. POST/PATCH /api/v1/admin/pos are admin-only. No mock data.
  */
 
 import { useState } from 'react'

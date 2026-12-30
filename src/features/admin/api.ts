@@ -10,7 +10,7 @@
 
 import { z } from 'zod'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { apiGet, apiPost, apiPut, apiPatch, apiDelete } from '../../lib/api'
+import { apiGet, apiPost, apiPatch, apiDelete } from '../../lib/api'
 import { clampLimit, endpointPath, queryLimitPath } from '../../lib/endpoints'
 import {
   DictionaryListSchema,
@@ -79,7 +79,7 @@ export function useAdminPosUpdate() {
     }): Promise<PosEntry> =>
       parseOrThrow(
         PosEntrySchema,
-        await apiPut<PosEntry>(
+        await apiPatch<PosEntry>(
           endpointPath('admin.pos.update', { tag: body.tag }),
           body,
         ),

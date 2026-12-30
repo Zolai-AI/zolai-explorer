@@ -1227,7 +1227,7 @@ export const ENDPOINTS: readonly EndpointSpec[] = [
     limit: 'none',
     note: 'Admin-only: Gemini content generation for Zolai. Needs GEMINI_API_KEY; output ZVS-checked.',
   },
-  // ─── Admin: POS registry ────────────────────────────────────────────
+  // ─── POS registry (public read, admin writes) ───────────────────────
   {
     id: 'admin.pos.list',
     method: 'GET',
@@ -1242,7 +1242,7 @@ export const ENDPOINTS: readonly EndpointSpec[] = [
   {
     id: 'admin.pos.create',
     method: 'POST',
-    template: '/pos',
+    template: '/admin/pos',
     area: 'admin',
     scope: 'admin role',
     limitDefault: null,
@@ -1253,7 +1253,7 @@ export const ENDPOINTS: readonly EndpointSpec[] = [
   {
     id: 'admin.pos.update',
     method: 'PATCH',
-    template: '/pos/{tag}',
+    template: '/admin/pos/{tag}',
     area: 'admin',
     scope: 'admin role',
     limitDefault: null,

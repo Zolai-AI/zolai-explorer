@@ -1,7 +1,7 @@
 /**
  * Endpoint bindings for the POS panel.
  *
- * GET /api/v1/pos is public. POST/PATCH /api/v1/pos are admin writes.
+ * GET /api/v1/pos is public. POST/PATCH /api/v1/admin/pos are admin writes.
  */
 
 import { useMutation, useQuery } from '@tanstack/react-query'
@@ -57,14 +57,14 @@ export function usePosList(options: { enabled?: boolean } = {}) {
   })
 }
 
-/** POST /api/v1/pos — create a POS tag (admin). */
+/** POST /api/v1/admin/pos — create a POS tag (admin). */
 export function usePosCreate() {
   return useMutation({
     mutationFn: createPos,
   })
 }
 
-/** PATCH /api/v1/pos/{tag} — update a POS tag (admin). */
+/** PATCH /api/v1/admin/pos/{tag} — update a POS tag (admin). */
 export function usePosUpdate() {
   return useMutation({
     mutationFn: updatePos,

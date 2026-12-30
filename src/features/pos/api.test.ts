@@ -27,9 +27,9 @@ describe('POS transports', () => {
     await createPos({ tag: 'n', label: 'Noun' })
     await updatePos({ tag: 'n', label: 'Noun', active: 0 })
 
-    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/v1/pos')
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/v1/admin/pos')
     expect((fetchMock.mock.calls[0]?.[1] as RequestInit).method).toBe('POST')
-    expect(fetchMock.mock.calls[1]?.[0]).toBe('/api/v1/pos/n')
+    expect(fetchMock.mock.calls[1]?.[0]).toBe('/api/v1/admin/pos/n')
     expect((fetchMock.mock.calls[1]?.[1] as RequestInit).method).toBe('PATCH')
   })
 })

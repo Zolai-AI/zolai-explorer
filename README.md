@@ -235,8 +235,8 @@ used, or if this table drifts.
 | GET | `/api/v1/audit` | `audit:read` | query, 1–500 (default 50) |
 | PATCH | `/api/v1/review/records/{table}/{row_id}` | `dataset:edit` | — |
 | GET | `/api/v1/pos` | public | — |
-| POST | `/api/v1/pos` | admin role | — |
-| PATCH | `/api/v1/pos/{tag}` | admin role | — |
+| POST | `/api/v1/admin/pos` | admin role | — |
+| PATCH | `/api/v1/admin/pos/{tag}` | admin role | — |
 | GET | `/api/v1/admin/dictionary` | admin role | query, 1–500 (default 50) |
 | GET | `/api/v1/admin/dictionary/{id}` | admin role | — |
 | PATCH | `/api/v1/admin/dictionary/{id}` | admin role | — |
