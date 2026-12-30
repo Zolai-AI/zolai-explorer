@@ -39,10 +39,48 @@ import { fileURLToPath } from 'node:url'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { WordContext } from '../lib/schemas'
-import { ContextsPanel, GrammarUsageList, metadataPreview } from './Word'
+import { ContextsPanel, DictionaryIpaPanel, GrammarUsageList, metadataPreview } from './Word'
+import type { DictionaryEntry } from '../lib/schemas'
 import { fillAllWords } from '../features/word/api'
 
 const SOURCE = readFileSync(fileURLToPath(new URL('./Word.tsx', import.meta.url)), 'utf8')
+
+const DICTIONARY_ENTRY: DictionaryEntry = {
+  id: 7,
+  zolai: 'pasian',
+  english: 'God',
+  english_clean: null,
+  myanmar: null,
+  pos: 'noun',
+  pos_canonical: null,
+  ipa: 'pa˧˩.si˦.an˧˩',
+  review_status: 'verified',
+  source: 'dictionary_2018',
+  confidence: 1,
+}
+
+describe('stored IPA uses the exact dictionary entry honestly', () => {
+  it('shows stored IPA with its dictionary provenance', () => {
+    const html = renderToStaticMarkup(<DictionaryIpaPanel entry={DICTIONARY_ENTRY} />)
+    expect(html).toContain('pa˧˩.si˦.an˧˩')
+    expect(html).toContain('dictionary_2018')
+    expect(SOURCE).toContain('useDictionaryWord(word)')
+  })
+
+  it('labels a null IPA as not populated', () => {
+    const html = renderToStaticMarkup(
+      <DictionaryIpaPanel entry={{ ...DICTIONARY_ENTRY, ipa: null }} />,
+    )
+    expect(html).toContain('IPA not populated')
+    expect(html).not.toContain('pa˧˩.si˦.an˧˩')
+  })
+
+  it('labels lookup errors as unavailable without inventing IPA', () => {
+    const html = renderToStaticMarkup(<DictionaryIpaPanel error={new Error('offline')} />)
+    expect(html).toContain('IPA unavailable')
+    expect(html).toContain('stored IPA and provenance are unavailable')
+  })
+})
 
 /** Six keys, so the four-key cell has to leave something out. */
 const SIX_KEYS: Record<string, unknown> = {

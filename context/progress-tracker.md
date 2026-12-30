@@ -13,6 +13,10 @@ Update this file after every meaningful implementation change.
 
 ## Completed
 
+- 2026-12-30 — Word pages now perform the public exact dictionary lookup and
+  display only its stored IPA with dictionary source provenance. Null IPA says
+  "not populated" and lookup failures say "unavailable"; no IPA is generated
+  or inferred in Studio. Added focused Word regressions. No deployment made.
 - 2026-11-24 — Replaced the six context scaffolds with committed HEAD evidence: live status, stack, boundaries, tokens and conventions are now sourced from tracked files. Files: `context/project-overview.md`, `context/architecture.md`, `context/ui-context.md`, `context/code-standards.md`, `context/ai-workflow-rules.md`, `context/progress-tracker.md`. Impact: documentation only; no application code changed.
 - React + Vite + shadcn/ui architecture unchanged; no framework migration or new component kit (source: AGENTS.md).
 - Existing shadcn components and styling utilities reused; no dependency edits in the alignment pass (source: AGENTS.md).

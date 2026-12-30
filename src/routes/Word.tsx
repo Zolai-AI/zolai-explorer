@@ -37,6 +37,7 @@ import {
   wordLimitChoices,
   type WordSubResource,
 } from '../features/word/api'
+import { useDictionaryWord } from '../features/dictionary/api'
 import { Card } from '../components/Card'
 import { DataFreshness } from '../components/DataFreshness'
 import { Empty } from '../components/Empty'
@@ -71,6 +72,7 @@ import type {
   WordContext,
   Word,
   WordMorphology,
+  DictionaryEntry,
 } from '../lib/schemas'
 import { formatCount, formatScore, isNonEmptyArray, isNonEmptyRecord, percent } from '../lib/format'
 import { DEFAULT_WORD_TAB, pathOf, wordPanelFromSearch, wordSearch } from '../lib/routes'
@@ -151,6 +153,7 @@ export function Word() {
 
   const word = routeWord
   const entry = useWord(word)
+  const dictionaryEntry = useDictionaryWord(word)
   const contexts = useWordContexts(word, limits.contexts)
   const collocations = useWordCollocations(word, limits.collocations)
   const patterns = useWordPatterns(word, limits.patterns)
@@ -384,6 +387,11 @@ export function Word() {
       ) : (
         <>
           <WordSummary data={entry.data} />
+          <DictionaryIpaPanel
+            entry={dictionaryEntry.data}
+            isPending={dictionaryEntry.isPending}
+            error={dictionaryEntry.error}
+          />
           <RawJson data={entry.data} label="raw /word/{w}" />
 
           {/* Persistent, not a toast: the URL still asks for a value the server
@@ -479,6 +487,47 @@ export function Word() {
         </>
       )}
     </div>
+  )
+}
+
+export function DictionaryIpaPanel({
+  entry,
+  isPending = false,
+  error = null,
+}: {
+  entry?: DictionaryEntry
+  isPending?: boolean
+  error?: unknown
+}) {
+  return (
+    <Card title="Stored IPA" subtitle="exact dictionary headword lookup">
+      {isPending ? (
+        <SkeletonCard lines={2} title={false} />
+      ) : error ? (
+        <Empty
+          compact
+          title="IPA unavailable"
+          hint="The exact dictionary lookup did not complete, so stored IPA and provenance are unavailable."
+        />
+      ) : !entry?.ipa?.trim() ? (
+        <Empty
+          compact
+          title="IPA not populated"
+          hint="This exact dictionary entry has no reviewed IPA transcription stored."
+        />
+      ) : (
+        <dl className="grid gap-2 text-sm sm:grid-cols-2">
+          <div>
+            <dt className="text-xs text-muted-foreground">IPA transcription</dt>
+            <dd className="mt-1 font-mono text-base">{entry.ipa}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted-foreground">Dictionary provenance</dt>
+            <dd className="mt-1 font-mono">{entry.source || 'not recorded'}</dd>
+          </div>
+        </dl>
+      )}
+    </Card>
   )
 }
 
