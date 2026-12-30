@@ -63,20 +63,18 @@ describe('assistantChatBody', () => {
     expect(assistantChatBody('what is pasian?')).toEqual({ message: 'what is pasian?' })
   })
 
-  it('includes provider, model and api_key when a target is chosen and a key pasted', () => {
-    const body = assistantChatBody('hi', { provider: 'row-a', model: 'model-1' }, 'test-key-placeholder')
+  it('includes provider and model but no body credential', () => {
+    const body = assistantChatBody('hi', { provider: 'row-a', model: 'model-1' })
 
     expect(body).toEqual({
       message: 'hi',
       provider: 'row-a',
       model: 'model-1',
-      api_key: 'test-key-placeholder',
     })
   })
 
-  it('omits empty provider/model/api_key fields instead of sending blanks', () => {
+  it('omits empty provider/model fields instead of sending blanks', () => {
     expect(assistantChatBody('hi', { provider: '', model: '' })).toEqual({ message: 'hi' })
-    expect(assistantChatBody('hi', undefined, '')).toEqual({ message: 'hi' })
   })
 
   it('never sends user_provider — the client never names a vendor', () => {
@@ -88,13 +86,12 @@ describe('assistantChatBody', () => {
       user_provider: 'a-vendor',
     } as unknown as ProviderSelection
 
-    const body = assistantChatBody('hi', legacy, 'test-key-placeholder')
+    const body = assistantChatBody('hi', legacy)
 
     expect(body).toEqual({
       message: 'hi',
       provider: 'row-a',
       model: 'model-1',
-      api_key: 'test-key-placeholder',
     })
     expect(Object.keys(body)).not.toContain('user_provider')
     expect(JSON.stringify(body)).not.toContain('user_provider')
@@ -103,7 +100,7 @@ describe('assistantChatBody', () => {
   it('sends that same shape over the wire, and still no user_provider', async () => {
     fetchMock.mockResolvedValue(jsonResponse(RETRIEVAL_ONLY))
 
-    await postAssistantChat('hi', 'public', { provider: 'row-a', model: 'model-1' }, 'test-key-placeholder')
+    await postAssistantChat('hi', 'public', { provider: 'row-a', model: 'model-1' })
 
     const [url, init] = lastCall()
     expect(url).toBe('/api/v1/assistant/chat')
@@ -111,9 +108,9 @@ describe('assistantChatBody', () => {
       message: 'hi',
       provider: 'row-a',
       model: 'model-1',
-      api_key: 'test-key-placeholder',
     })
     expect(String(init.body)).not.toContain('user_provider')
+    expect(String(init.body)).not.toContain('api_key')
   })
 })
 

@@ -1,13 +1,12 @@
 /**
  * POS page — part-of-speech registry (controlled vocabulary of Zolai tags).
  *
- * GET /api/v1/admin/pos — public read of POS tags. POST/PUT /api/v1/admin/pos —
- * admin write. All lists paginated. No mock data.
+ * GET /api/v1/pos is public. POST/PATCH /api/v1/pos are admin-only. No mock data.
  */
 
 import { useState } from 'react'
 import { SlidersHorizontal, Plus, ShieldCheck } from 'lucide-react'
-import { usePosList, usePosCreate } from '../features/pos/api'
+import { usePosList, usePosCreate, usePosUpdate } from '../features/pos/api'
 import { Card } from '../components/Card'
 import { DataTable, type Column } from '../components/DataTable'
 import { Empty } from '../components/Empty'
@@ -18,6 +17,7 @@ import { Button } from '../components/ui/button'
 import { Input } from '../components/ui/input'
 import { Label } from '../components/ui/label'
 import type { PosEntry } from '../lib/schemas'
+import { can, useAuthMeQuery } from '../lib/auth'
 
 export function POS() {
   const [tag, setTag] = useState('')
@@ -26,9 +26,13 @@ export function POS() {
   const [zvsExample, setZvsExample] = useState('')
   const [exampleGloss, setExampleGloss] = useState('')
   const [active, setActive] = useState(1)
-  const [createError, setCreateError] = useState<string | null>(null)
+  const [createError, setCreateError] = useState<unknown>(null)
+  const [updateError, setUpdateError] = useState<unknown>(null)
   const list = usePosList()
   const create = usePosCreate()
+  const update = usePosUpdate()
+  const identity = useAuthMeQuery()
+  const canWrite = identity.data ? can(identity.data.role, 'admin') : false
 
   const entries = list.data?.items ?? []
 
@@ -37,7 +41,34 @@ export function POS() {
     { key: 'label', header: 'Label' , cell: (row) => String(row['label'] ?? '')},
     { key: 'description', header: 'Description' , cell: (row) => String(row['description'] ?? '')},
     { key: 'zvs_example', header: 'ZVS Example' , cell: (row) => String(row['zvs_example'] ?? '')},
-    { key: 'active', header: 'Active' , cell: (row) => String(row['active'] ?? '')},
+    { key: 'active', header: 'Active' , cell: (row) => row.active === 1 ? 'Yes' : 'No'},
+    ...(canWrite ? [{
+      key: 'actions',
+      header: 'Update',
+      cell: (row: PosEntry) => (
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={update.isPending}
+           onClick={() => {
+             setUpdateError(null)
+             update.mutate({
+            tag: row.tag,
+            label: row.label,
+            description: row.description ?? undefined,
+            zvs_example: row.zvs_example ?? undefined,
+            example_gloss: row.example_gloss ?? undefined,
+            active: row.active === 1 ? 0 : 1,
+             }, {
+               onSuccess: () => void list.refetch(),
+               onError: setUpdateError,
+             })
+           }}
+        >
+          Set {row.active === 1 ? 'inactive' : 'active'}
+        </Button>
+      ),
+    } satisfies Column<PosEntry>] : []),
   ]
 
   const handleCreate = async () => {
@@ -60,7 +91,7 @@ export function POS() {
       setCreateError(null)
       list.refetch()
     } catch (err) {
-      setCreateError(err instanceof Error ? err.message : 'Failed to create POS tag')
+      setCreateError(err)
     }
   }
 
@@ -79,7 +110,8 @@ export function POS() {
 
       <Card>
         <div className="p-4 space-y-4">
-          {/* Create form (admin) */}
+          {/* Create form only after the server reports an admin role. */}
+          {canWrite && (
           <div className="border-t pt-4 space-y-3">
             <div className="flex items-center gap-2">
               <Plus className="size-4" aria-hidden />
@@ -149,10 +181,9 @@ export function POS() {
             >
               {create.isPending ? 'Creating…' : 'Create tag'}
             </Button>
-            {createError && (
-              <p className="text-xs text-destructive">{createError}</p>
-            )}
+            {createError !== null && <ErrorState error={createError} compact />}
           </div>
+          )}
         </div>
       </Card>
 
@@ -164,7 +195,7 @@ export function POS() {
       ) : entries.length === 0 ? (
         <Empty
           title="No POS tags"
-          hint="No part-of-speech tags are registered yet. Admin can create tags above."
+          hint={canWrite ? 'No part-of-speech tags are registered yet. You can create one above.' : 'The public POS endpoint returned no registered tags.'}
           icon={<SlidersHorizontal className="size-5" aria-hidden />}
         />
       ) : (
@@ -177,6 +208,7 @@ export function POS() {
           rowsReach="limit"
         />
       )}
+      {updateError !== null && <ErrorState error={updateError} compact />}
     </div>
   )
 }

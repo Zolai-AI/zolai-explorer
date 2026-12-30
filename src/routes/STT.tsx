@@ -21,7 +21,6 @@ import { Input } from '../components/ui/input'
 import { Label } from '../components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select'
 import { Textarea } from '../components/ui/textarea'
-import { isApiError } from '../lib/api'
 
 export function STT() {
   const [file, setFile] = useState<File | null>(null)
@@ -31,10 +30,11 @@ export function STT() {
   const transcribe = useSttTranscribe()
   const playback = useSpeakPlayback()
   const [result, setResult] = useState<SttTranscribe | null>(null)
-  const [submitError, setSubmitError] = useState<string | null>(null)
-  const [playError, setPlayError] = useState<string | null>(null)
+  const [submitError, setSubmitError] = useState<unknown>(null)
+  const [playError, setPlayError] = useState<unknown>(null)
 
-  const canSubmit = Boolean(file || audioUrl.trim())
+  const serviceAvailable = languages.data?.service_available === true
+  const canSubmit = serviceAvailable && Boolean(file || audioUrl.trim())
 
   const handleTranscribe = async () => {
     if (!canSubmit) return
@@ -52,18 +52,15 @@ export function STT() {
       setResult(res)
       if (res.audio_url) playback.attach(res.audio_url)
     } catch (err) {
-      setSubmitError(
-        isApiError(err)
-          ? err.message
-          : err instanceof Error
-            ? err.message
-            : 'Transcription failed.',
-      )
+      setSubmitError(err)
     }
   }
 
   const langOptions = languages.data?.languages ?? []
-  const serviceAvailable = languages.data?.service_available === true
+
+  if (languages.isPending) {
+    return <Card><div className="p-4" aria-busy="true">Loading speech service status…</div></Card>
+  }
 
   if (languages.isError) {
     return <ErrorState error={languages.error} onRetry={() => languages.refetch()} />
@@ -80,9 +77,15 @@ export function STT() {
 
       {languages.data && !serviceAvailable && (
         <Notice tone="warning" title="STT service is not available">
-          GET languages reports <code className="font-mono">service_available: false</code>. A
-          transcription request still uploads the file and returns the server note rather than a
-          guessed transcript.
+          Core reports that transcription is unavailable. Submission is disabled until the service
+          reports that it is available.
+        </Notice>
+      )}
+
+      {serviceAvailable && langOptions.length === 0 && (
+        <Notice tone="info" title="STT is available, but no language list was returned">
+          The service reports that it is available. The language catalog is empty, so the request
+          keeps the current language code rather than inventing options.
         </Notice>
       )}
 
@@ -138,11 +141,7 @@ export function STT() {
             <Volume2 className="ml-2 size-4" aria-hidden />
           </Button>
 
-          {submitError && (
-            <Notice tone="danger" title="Transcription failed">
-              {submitError}
-            </Notice>
-          )}
+          {submitError !== null && <ErrorState error={submitError} compact />}
 
           {result && (
             <Card className="mt-4 border-l-4 border-l-primary">
@@ -152,7 +151,7 @@ export function STT() {
                     {result.service_available ? 'Transcription' : 'Transcription unavailable'}
                   </span>
                 </div>
-                {result.note && (
+                {result.service_available && result.note && (
                   <Notice tone="warning" title="Server note">
                     {result.note}
                   </Notice>
@@ -203,11 +202,7 @@ export function STT() {
             playback={playback}
             onError={setPlayError}
           />
-          {playError && (
-            <Notice tone="danger" title="Speak failed">
-              {playError}
-            </Notice>
-          )}
+          {playError !== null && <ErrorState error={playError} compact />}
 
           {!result && !transcribe.isPending && !submitError && (
             <Empty

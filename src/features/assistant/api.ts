@@ -33,10 +33,6 @@ export function assistantChatPath(mode: AssistantMode): string {
  * default resolution, and echoed back by the server as `requested_provider` /
  * `requested_model`.
  *
- * `api_key` is an optional per-request key the caller pasted for **this request
- * only**. The server applies it to the selected catalog row (`provider`) and
- * does not store it.
- *
  * The client never names a vendor itself: `user_provider` must not be sent by
  * the client — the target is always the catalog selection above, and a key for
  * one vendor is meaningless against another row's `base_url`.
@@ -44,13 +40,11 @@ export function assistantChatPath(mode: AssistantMode): string {
 export function assistantChatBody(
   message: string,
   selection?: ProviderSelection,
-  userApiKey?: string,
   extras?: ChatExtras,
 ): Record<string, unknown> {
   const body: Record<string, unknown> = { message }
   if (selection?.provider) body.provider = selection.provider
   if (selection?.model) body.model = selection.model
-  if (userApiKey) body.api_key = userApiKey
   if (extras?.systemPrompt?.trim()) body.system_prompt = extras.systemPrompt.trim()
   if (extras?.vibe && extras.vibe !== 'balanced') body.vibe = extras.vibe
   if (typeof extras?.temperature === 'number') body.temperature = extras.temperature
@@ -62,14 +56,13 @@ export async function postAssistantChat(
   message: string,
   mode: AssistantMode = 'public',
   selection?: ProviderSelection,
-  userApiKey?: string,
   extras?: ChatExtras,
 ): Promise<ChatResponse> {
   return parseOrThrow(
     ChatResponseSchema,
     await apiPost<unknown>(
       assistantChatPath(mode),
-      assistantChatBody(message, selection, userApiKey, extras),
+      assistantChatBody(message, selection, extras),
       { timeoutMs: ASSISTANT_TIMEOUT_MS },
     ),
     'assistant chat',
@@ -82,15 +75,13 @@ export function useAssistantChat() {
       message,
       mode = 'public',
       selection,
-      userApiKey,
       extras,
     }: {
       message: string
       mode?: AssistantMode
       selection?: ProviderSelection
-      userApiKey?: string
       extras?: ChatExtras
-    }): Promise<ChatResponse> => postAssistantChat(message, mode, selection, userApiKey, extras),
+    }): Promise<ChatResponse> => postAssistantChat(message, mode, selection, extras),
   })
 }
 

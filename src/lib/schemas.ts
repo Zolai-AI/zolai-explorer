@@ -1163,9 +1163,18 @@ export const SentenceCheckResponseSchema = z.object({
 })
 export type SentenceCheckResponse = z.infer<typeof SentenceCheckResponseSchema>
 
+export const SentenceListSchema = z.object({
+  items: z.array(SentenceCheckSchema).catch([]),
+  limit: num,
+  offset: num,
+  total: num,
+  has_more: bool,
+})
+export type SentenceList = z.infer<typeof SentenceListSchema>
+
 /* ---------------------------------------------------------------- pos */
 
-/** One POS tag — `GET/POST/PATCH /api/v1/admin/pos`. */
+/** One POS tag — `GET/POST/PATCH /api/v1/pos`. */
 export const PosEntrySchema = z.object({
   id: num.nullish().catch(null),
   tag: str,

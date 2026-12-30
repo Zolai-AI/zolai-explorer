@@ -90,7 +90,7 @@ export function Playground() {
     if (!clean || pending) return
     setPending(true)
     setError(null)
-    postAssistantChat(clean, activeMode, selection, undefined, extras)
+    postAssistantChat(clean, activeMode, selection, extras)
       .then((response) => {
         setHistory((previous) => [
           ...previous,

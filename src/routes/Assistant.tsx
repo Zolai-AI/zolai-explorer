@@ -1,11 +1,9 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useCallback, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import {
   MessageSquareQuote,
   Send,
   ShieldCheck,
   Wrench,
-  Key,
-  Lock,
   Copy,
   ThumbsUp,
   ThumbsDown,
@@ -23,7 +21,6 @@ import {
   type VibeId,
   type PromptTemplate,
 } from '../features/assistant/api'
-import { useProviderCatalog } from '../features/providers/api'
 import { Card } from '../components/Card'
 import { Empty } from '../components/Empty'
 import { describeError, ErrorState, failureDetail } from '../components/ErrorState'
@@ -86,9 +83,8 @@ function toastFailure(error: unknown, fallbackTitle: string): { title: string; d
  *   - **provider · model** — travel in the request body; the answer reports the
  *     provider · model the server *actually* used, so an override that silently
  *     failed is visible rather than hidden;
- *   - **own API key** — used for this request only, never stored server-side.
- *     It is meaningless without a target row (a key for one vendor is not valid
- *     against another row's base_url), so it stays disabled until one is picked.
+ * Public requests never accept a browser-supplied provider credential. Provider
+ * credentials remain on the server-managed admin path.
  *
  * Honesty rules (AGENTS.md):
  * - a `retrieval_only` answer is labelled **"Retrieval (no model)"** — never
@@ -126,38 +122,15 @@ export function Assistant() {
   // resolving its own configured provider.
   const [selection, setSelection] = useState<ProviderSelection>({ provider: '', model: '' })
   const [showAdvanced, setShowAdvanced] = useState(false)
-  // User-provided API key for the public assistant (not stored server-side).
-  const [userApiKey, setUserApiKey] = useState('')
-  const [showApiKeyInput, setShowApiKeyInput] = useState(false)
   const [history, setHistory] = useState<Exchange[]>([])
   const chat = useAssistantChat()
-  // Catalog rows, for the honest key label — names come from the payload.
-  const catalogItems = useProviderCatalog().data?.items ?? []
   // Single-flight guard: `chat.isPending` only flips on the next render, so a
   // second submit in the same tick would otherwise fire a second POST.
   const submitting = useRef(false)
   const composerRef = useRef<HTMLTextAreaElement | null>(null)
 
-  // A key pasted for one catalog row is not valid for another (different
-  // base_url/adapter), so switching the target drops it rather than sending it
-  // somewhere it does not belong. With no target at all the control is disabled
-  // ("choose the provider your key belongs to first"), so collapse it too.
-  useEffect(() => {
-    setUserApiKey('')
-    if (selection.provider === '') setShowApiKeyInput(false)
-  }, [selection.provider])
-
   // The admin switch must not outlive the role it was enabled by (key cleared).
   const activeMode: AssistantMode = isAdmin ? mode : 'public'
-
-  // The own-key panel is public-only: dropping into admin mode must not leave a
-  // pasted key travelling on admin-route requests.
-  useEffect(() => {
-    if (activeMode === 'admin') {
-      setUserApiKey('')
-      setShowApiKeyInput(false)
-    }
-  }, [activeMode])
 
   const send = useCallback(
     (text: string) => {
@@ -173,8 +146,6 @@ export function Assistant() {
             vibe,
             systemPrompt: systemPrompt.trim() || undefined,
           },
-          // Public-only: never carry a pasted key onto the admin route.
-          userApiKey: activeMode === 'public' ? userApiKey || undefined : undefined,
         },
         {
           onSuccess: (response) => {
@@ -197,7 +168,7 @@ export function Assistant() {
         },
       )
     },
-    [activeMode, chat, selection, userApiKey, vibe, systemPrompt],
+    [activeMode, chat, selection, vibe, systemPrompt],
   )
 
   const submit = useCallback(
@@ -239,11 +210,6 @@ export function Assistant() {
   const retrievalOnly = response?.retrieval_only === true
   const authGated = response?.generation_requires_auth === true
   const frame = answerFrameCopy(response, chat.isPending, chat.isError)
-
-  // The pasted key is only ever used by the catalog row the selector is on, so
-  // the label names that row — never a vendor chosen by the client.
-  const selectedRow = catalogItems.find((item) => item.catalog_id === selection.provider)
-  const apiKeyLabel = `API key for ${selectedRow?.name || selectedRow?.catalog_id || 'the selected provider'}`
 
   const handleCopy = useCallback((text: string) => {
     navigator.clipboard.writeText(text)
@@ -468,7 +434,7 @@ export function Assistant() {
 
             {selection.provider !== '' && (
               <Badge variant="secondary" className="ml-auto">
-                Override: {selectedRow?.name || selection.provider}
+                Override: {selection.provider}
               </Badge>
             )}
           </div>
@@ -490,50 +456,6 @@ export function Assistant() {
                 disabled={chat.isPending}
               />
 
-              {activeMode === 'public' && (
-                <div className="flex flex-col gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="max-lg:h-10 self-start"
-                    disabled={selection.provider === ''}
-                    onClick={() => setShowApiKeyInput(!showApiKeyInput)}
-                  >
-                    {showApiKeyInput ? <Lock className="size-4" /> : <Key className="size-4" />}
-                    {showApiKeyInput ? 'Hide API key' : 'Use your own API key'}
-                  </Button>
-
-                  {selection.provider === '' && (
-                    <p className="text-[11px] text-muted-foreground">
-                      Pick a provider above first — your key is used against that catalog row&apos;s
-                      base URL, so it cannot be entered before a target is selected.
-                    </p>
-                  )}
-
-                  {showApiKeyInput && (
-                    <Field>
-                      <FieldLabel htmlFor="assistant-api-key">{apiKeyLabel}</FieldLabel>
-                      <Input
-                        id="assistant-api-key"
-                        type="password"
-                        autoComplete="off"
-                        spellCheck={false}
-                        value={userApiKey}
-                        onChange={(event) => setUserApiKey(event.target.value)}
-                        placeholder="Paste your API key"
-                        className="h-10 font-mono text-sm"
-                      />
-                      <FieldDescription>
-                        Sent only with this request over HTTPS and never stored on the server. It
-                        replaces the server&apos;s configured key for the selected row — switching
-                        the provider clears the field, because a key for one vendor is not valid for
-                        another.
-                      </FieldDescription>
-                    </Field>
-                  )}
-                </div>
-              )}
             </div>
           )}
         </form>

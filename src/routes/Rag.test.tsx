@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { ragProviderErrorMessage } from './Rag'
 
 /**
  * Source guards for `/rag`. The page is a user-triggered POST mutation with no
@@ -36,6 +37,20 @@ describe('form rows — controls share one label line', () => {
   it('top-aligns the provider picker row for the same reason', () => {
     expect(PROVIDER_CODE).toContain('sm:items-start')
     expect(PROVIDER_CODE).not.toContain('sm:items-end')
+  })
+})
+
+describe('RAG provider failure copy', () => {
+  it('maps stable server codes to calm copy and never echoes unknown raw errors', () => {
+    expect(ragProviderErrorMessage('PROVIDER_KEY_MISSING')).toMatch(/server-side credential/)
+    expect(ragProviderErrorMessage('sensitive upstream stack trace')).toBe(
+      'The configured provider could not answer this request.',
+    )
+  })
+
+  it('uses generated and retrieval_only as the provenance source', () => {
+    expect(CODE).toContain('data.retrieval_only === true')
+    expect(CODE).toContain('data.generated !== true')
   })
 })
 

@@ -29,11 +29,15 @@ import { TooltipProvider } from './ui/tooltip'
 
 // Identity is the input under test, so it is the thing that gets stubbed.
 // `roleBadge` stays real — the badge must still be derived, not faked.
-const useAuthMeMock = vi.hoisted(() => vi.fn())
+const useAuthMeQueryMock = vi.hoisted(() => vi.fn())
 vi.mock('../lib/auth', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../lib/auth')>()
-  return { ...actual, useAuthMe: useAuthMeMock }
+  return { ...actual, useAuthMeQuery: useAuthMeQueryMock }
 })
+
+function identity<T>(data: T) {
+  return { data, isSuccess: true, isPending: false, isError: false }
+}
 
 function render(): string {
   // `HealthPill` in the bar runs a query; the provider is there so the health
@@ -82,7 +86,7 @@ function keyButtonMarkup(html: string): string {
 
 describe('TopBar sign-out — the drawer must not be the only route to it', () => {
   it('offers sign-out directly in the bar for an identified user', () => {
-    useAuthMeMock.mockReturnValue(IDENTIFIED)
+    useAuthMeQueryMock.mockReturnValue(identity(IDENTIFIED))
     const html = render()
 
     // Present, and labelled for what it does rather than for an icon.
@@ -93,7 +97,7 @@ describe('TopBar sign-out — the drawer must not be the only route to it', () =
   })
 
   it('hides it from lg up, where the sidebar footer already shows it', () => {
-    useAuthMeMock.mockReturnValue(IDENTIFIED)
+    useAuthMeQueryMock.mockReturnValue(identity(IDENTIFIED))
     const html = render()
 
     // Without this the bar and the sidebar footer would both carry a
@@ -105,7 +109,7 @@ describe('TopBar sign-out — the drawer must not be the only route to it', () =
   })
 
   it('renders no sign-out when there is nothing to end', () => {
-    useAuthMeMock.mockReturnValue(ANON)
+    useAuthMeQueryMock.mockReturnValue(identity(ANON))
     const html = render()
 
     expect(html).not.toContain('aria-label="Sign out"')
@@ -114,17 +118,27 @@ describe('TopBar sign-out — the drawer must not be the only route to it', () =
   })
 
   it('keeps the sign-in control visible for an identified user too', () => {
-    useAuthMeMock.mockReturnValue(IDENTIFIED)
+    useAuthMeQueryMock.mockReturnValue(identity(IDENTIFIED))
     const html = render()
 
     // Signing out must not remove the route to replace or clear a key.
     expect(html).toContain('Signed in')
   })
+
+  it('does not present a pending or failed identity probe as anonymous', () => {
+    useAuthMeQueryMock.mockReturnValue({ data: undefined, isSuccess: false, isPending: true, isError: false })
+    expect(render()).toContain('Checking access')
+    expect(render()).not.toContain('>Sign in<')
+
+    useAuthMeQueryMock.mockReturnValue({ data: undefined, isSuccess: false, isPending: false, isError: true })
+    expect(render()).toContain('Identity unavailable')
+    expect(render()).not.toContain('>Anonymous<')
+  })
 })
 
 describe('TopBar responsive tiers — logo-only brand, extras in an overflow menu', () => {
   it('shows the logo image as the brand and no "Z" glyph', () => {
-    useAuthMeMock.mockReturnValue(ANON)
+    useAuthMeQueryMock.mockReturnValue(identity(ANON))
     const html = render()
 
     expect(html).toContain('src="/logo.png"')
@@ -134,7 +148,7 @@ describe('TopBar responsive tiers — logo-only brand, extras in an overflow men
   })
 
   it('collapses the wordmark below sm', () => {
-    useAuthMeMock.mockReturnValue(ANON)
+    useAuthMeQueryMock.mockReturnValue(identity(ANON))
     const html = render()
 
     expect(html).toMatch(
@@ -143,7 +157,7 @@ describe('TopBar responsive tiers — logo-only brand, extras in an overflow men
   })
 
   it('renders the ⋯ overflow trigger, retired at the widest tier', () => {
-    useAuthMeMock.mockReturnValue(ANON)
+    useAuthMeQueryMock.mockReturnValue(identity(ANON))
     const html = render()
 
     // Present and labelled rather than a bare glyph.
@@ -157,7 +171,7 @@ describe('TopBar responsive tiers — logo-only brand, extras in an overflow men
   })
 
   it('wraps the health pill so it is hidden below the 1020px tier', () => {
-    useAuthMeMock.mockReturnValue(ANON)
+    useAuthMeQueryMock.mockReturnValue(identity(ANON))
     const html = render()
 
     // The pill itself (its tooltip-wrapped badge) must sit inside a
@@ -172,7 +186,7 @@ describe('TopBar responsive tiers — logo-only brand, extras in an overflow men
   })
 
   it('wraps the palette trigger so it is hidden below the 820px tier', () => {
-    useAuthMeMock.mockReturnValue(ANON)
+    useAuthMeQueryMock.mockReturnValue(identity(ANON))
     const html = render()
 
     // 820px of *bar*, not `md` of viewport: the trigger carries a fixed width at
@@ -187,7 +201,7 @@ describe('TopBar responsive tiers — logo-only brand, extras in an overflow men
   })
 
   it('keeps the theme toggle inline from the 480px tier', () => {
-    useAuthMeMock.mockReturnValue(ANON)
+    useAuthMeQueryMock.mockReturnValue(identity(ANON))
     const html = render()
 
     // 40px, so it stays in the bar at the width the trigger left it.
@@ -200,7 +214,7 @@ describe('TopBar responsive tiers — logo-only brand, extras in an overflow men
   })
 
   it('keeps the sign-in link and API-key button as direct controls', () => {
-    useAuthMeMock.mockReturnValue(ANON)
+    useAuthMeQueryMock.mockReturnValue(identity(ANON))
     const html = render()
 
     // Still a real link to the sign-in route — not a menu-only entry — and still
@@ -233,7 +247,7 @@ describe('TopBar key control — it names the credential actually in play', () =
   const SESSION = { ...ANON, role: 'member', auth_source: 'session', username: 'member_one' } as const
 
   it('warns in amber only when no credential of any kind is in play', () => {
-    useAuthMeMock.mockReturnValue(ANON)
+    useAuthMeQueryMock.mockReturnValue(identity(ANON))
     const button = keyButtonMarkup(render())
 
     expect(button).toContain('border-amber-500/50')
@@ -245,7 +259,7 @@ describe('TopBar key control — it names the credential actually in play', () =
   })
 
   it('does not call a session-signed tab a public-endpoints-only tab', () => {
-    useAuthMeMock.mockReturnValue(SESSION)
+    useAuthMeQueryMock.mockReturnValue(identity(SESSION))
     const html = render()
     const button = keyButtonMarkup(html)
 
@@ -335,7 +349,7 @@ describe('TopBar width budget (#12) — the header never drives a page scroll', 
   })
 
   it('never buys the width back with a smaller touch target', () => {
-    useAuthMeMock.mockReturnValue(IDENTIFIED)
+    useAuthMeQueryMock.mockReturnValue(identity(IDENTIFIED))
     const buttons = render().match(/<button[^>]*>/g) ?? []
     // The cluster really was scanned: palette trigger, theme, ⋯, key, sign-out.
     expect(buttons.length).toBeGreaterThan(3)
@@ -345,7 +359,7 @@ describe('TopBar width budget (#12) — the header never drives a page scroll', 
   })
 
   it('keeps sign-out in the bar at every width below lg', () => {
-    useAuthMeMock.mockReturnValue(IDENTIFIED)
+    useAuthMeQueryMock.mockReturnValue(identity(IDENTIFIED))
     const tag = render().match(/<button[^>]*aria-label="Sign out"[^>]*>/)?.[0]
     if (typeof tag !== 'string') throw new Error('the sign-out control is missing from the bar')
     const classes = tag.match(/class="([^"]*)"/)?.[1] ?? ''

@@ -233,14 +233,42 @@ function SentenceResult({ data }: { data: SentenceAnalysis }) {
         )}
       </Card>
 
-      {!hasPos && !hasEntities && (
+      <Card title="Part-of-speech tags">
+        {hasPos ? (
+          <ol className="flex flex-wrap gap-1.5">
+            {data.pos.map((tag, index) => (
+              <li key={`${tag}-${index}`}><Badge variant="secondary" className="font-mono">{tag}</Badge></li>
+            ))}
+          </ol>
+        ) : (
+          <Empty compact title="POS unavailable" hint="The endpoint returned no part-of-speech tags for this analysis." />
+        )}
+      </Card>
+
+      <Card title="Grammar">
+        {data.grammar.length > 0 ? (
+          <RawJson data={data.grammar} label="returned grammar analysis" />
+        ) : (
+          <Empty compact title="Grammar unavailable" hint="The endpoint returned no grammar analysis for this input." />
+        )}
+      </Card>
+
+      <Card title="Entities and provenance">
+        {hasEntities ? (
+          <RawJson data={data.entities} label="returned entities" />
+        ) : (
+          <Empty compact title="Entities unavailable" hint="No entities or entity provenance were returned by the endpoint." />
+        )}
+      </Card>
+
+      {!hasPos && data.grammar.length === 0 && !hasEntities && (
         <Alert>
           <Info aria-hidden />
           <AlertTitle>Tagging not populated upstream</AlertTitle>
           <AlertDescription>
-            The live deployment returns <span className="font-mono">pos</span>,{' '}
+            This response returned empty <span className="font-mono">pos</span>,{' '}
             <span className="font-mono">grammar</span> and <span className="font-mono">entities</span>{' '}
-            as empty arrays. Tagging is planned behind the same endpoint.
+            fields. The panels above do not infer replacements.
           </AlertDescription>
         </Alert>
       )}

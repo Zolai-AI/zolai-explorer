@@ -19,7 +19,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from './ui/dropdown-menu'
-import { roleBadge, useAuthMe } from '../lib/auth'
+import { roleBadge, useAuthMeQuery } from '../lib/auth'
 import { useHealthPollPaused } from '../lib/healthPoll'
 import { signInPath } from '../lib/routes'
 import { signInEntry, signInFooterEntry } from '../lib/signIn'
@@ -104,19 +104,20 @@ export function TopBar({
   onOpenApiKey: (reason?: string) => void
 }) {
   const { hasKey } = useApiKey()
-  const me = useAuthMe()
+  const identity = useAuthMeQuery()
+  const me = identity.data
   const location = useLocation()
-  const entry = signInEntry({ role: me.role, keyPrefix: me.key_prefix })
+  const entry = signInEntry({ role: me?.role ?? 'anonymous', keyPrefix: me?.key_prefix ?? null })
   // Same derivation as the sidebar footer: `action: 'sign-out'` only when the
   // server reports an identified role.
-  const footer = signInFooterEntry({ role: me.role, keyPrefix: me.key_prefix, authSource: me.auth_source })
-  const badge = roleBadge(me.role)
+  const footer = signInFooterEntry({ role: me?.role ?? 'anonymous', keyPrefix: me?.key_prefix ?? null, authSource: me?.auth_source ?? 'anonymous' })
+  const badge = me ? roleBadge(me.role) : null
   // A session is a credential too. The key control went amber and warned
   // "public endpoints only" on the absence of a *stored key* alone, which told a
   // tab signed in with an account that it could not reach the gated endpoints it
   // was already reading. `auth_source` is the server's own word for which
   // credential won.
-  const sessionActive = me.auth_source === 'session'
+  const sessionActive = me?.auth_source === 'session'
   const { theme, setTheme } = useThemePreference()
   // The menu owns the pause, and it must read the store as it is *now* — a
   // toggle that opens showing the wrong state is worse than no toggle.
@@ -273,20 +274,22 @@ export function TopBar({
             'max-lg:h-10 @max-[820px]:w-10 @max-[820px]:justify-center @max-[820px]:px-0 min-w-0',
             // Amber while anonymous — the same language the no-key state has
             // always used, so "there is no key here" reads at a glance.
-            entry.anonymous &&
+            identity.isSuccess && entry.anonymous &&
               'border-amber-500/50 bg-amber-500/10 text-amber-700 hover:bg-amber-500/20 dark:text-amber-300',
           )}
         >
           <Link to={signInPath(location.pathname)}>
-            {entry.anonymous ? (
+            {identity.isSuccess && entry.anonymous ? (
               // Sign-in, not a key: `KeyRound` stays on the API-key button
               // above, so the two controls never read as the same affordance.
               <LogIn aria-hidden />
             ) : (
               <ShieldCheck aria-hidden className="text-primary" />
             )}
-            <span className="hidden min-w-0 truncate @min-[820px]:inline">{entry.label}</span>
-            {!entry.anonymous && (
+            <span className="hidden min-w-0 truncate @min-[820px]:inline">
+              {identity.isPending ? 'Checking access…' : identity.isError ? 'Identity unavailable' : entry.label}
+            </span>
+            {identity.isSuccess && !entry.anonymous && badge && (
               <Badge variant={badge.variant} className="hidden @min-[1020px]:inline-flex">
                 {badge.label}
               </Badge>
@@ -297,7 +300,9 @@ export function TopBar({
               </span>
             )}
             {/* Accessible name below the tier, where the label itself is hidden. */}
-            <span className="sr-only @min-[820px]:hidden">{entry.label}</span>
+            <span className="sr-only @min-[820px]:hidden">
+              {identity.isPending ? 'Checking access' : identity.isError ? 'Identity unavailable' : entry.label}
+            </span>
           </Link>
         </Button>
 
@@ -307,7 +312,7 @@ export function TopBar({
             the sidebar uses, so label/behaviour cannot drift apart. What ending
             the session does is said by the toast the click produces, not by a
             hover tooltip. */}
-        {!entry.anonymous && (
+        {identity.isSuccess && !entry.anonymous && (
           <Button
             variant="ghost"
             className="max-lg:h-10 max-lg:w-10 max-lg:justify-center max-lg:px-0 shrink-0 lg:hidden"

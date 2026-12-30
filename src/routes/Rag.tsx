@@ -49,32 +49,29 @@ function GeneratedNotice({ provider, model }: { provider: string; model: string 
  * says which — collapsing the two would point an operator at a missing API key
  * during what is really a timeout or an empty completion.
  */
+export function ragProviderErrorMessage(providerError: string): string {
+  const providerMessages: Record<string, string> = {
+    NO_ACTIVE_PROVIDER: 'No model provider is active for this deployment.',
+    PROVIDER_KEY_MISSING: 'The selected provider is not configured with a server-side credential.',
+    PROVIDER_MODEL_UNKNOWN: 'The selected model is not available from that provider.',
+    PROVIDER_UNAVAILABLE: 'The configured provider could not answer this request.',
+    EMPTY_REPLY: 'The configured provider returned no answer.',
+    empty_reply: 'The configured provider returned no answer.',
+    no_active_provider: 'No model provider is active for this deployment.',
+  }
+  return providerError
+    ? providerMessages[providerError] ?? 'The configured provider could not answer this request.'
+    : 'No model provider wrote an answer for this request.'
+}
+
 function EvidenceNotice({ providerError }: { providerError: string }) {
-  const failedCall = providerError !== '' && providerError !== 'no_active_provider'
+  const message = ragProviderErrorMessage(providerError)
   return (
     <Alert className="border-amber-500/40 bg-amber-500/10 text-amber-900 dark:text-amber-200">
       <AlertTriangle aria-hidden />
       <AlertTitle>Evidence only — no model wrote this answer</AlertTitle>
       <AlertDescription className="text-amber-800/90 dark:text-amber-100/80">
-        {failedCall ? (
-          <>
-            A model was resolved but the call did not return an answer
-            {providerError ? (
-              <>
-                {' '}
-                (<span className="font-mono">{providerError}</span>)
-              </>
-            ) : null}
-            . What follows is the retrieved evidence, not a written response.
-          </>
-        ) : (
-          <>
-            No LLM provider is active, so the <span className="font-mono">answer</span> below is
-            the retrieved evidence rather than a written response. Treat the{' '}
-            <span className="font-mono">context</span> and{' '}
-            <span className="font-mono">citations</span> as the real output.
-          </>
-        )}
+        {message} What follows is retrieved evidence, not a model-written response.
       </AlertDescription>
     </Alert>
   )
@@ -103,17 +100,9 @@ export function Rag() {
 
   const data = rag.data
   const citations = data?.citations ?? []
-  // Provenance comes from the server, not from pattern-matching the prose. The
-  // older heuristic (`/^Based on \d+ sources:/`) is kept only as a floor for a
-  // server that predates the flags — and it can only ever *downgrade* a claim
-  // of generation, never invent one.
-  const answerIsPlaceholderEcho =
-    !data ||
-    data.retrieval_only ||
-    !data.generated ||
-    data.retrieved_count === 0 ||
-    data.answer.trim() === '' ||
-    /^Based on \d+ sources:/i.test(data.answer.trim())
+  // These two server flags are the only provenance source. Content, counts and
+  // provider strings never promote an answer to model-written.
+  const answerIsPlaceholderEcho = !data || data.retrieval_only === true || data.generated !== true
 
   return (
     <div className="flex flex-col gap-5">

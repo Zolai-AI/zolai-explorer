@@ -42,7 +42,7 @@ const LIMIT_CHOICES = SEARCH_LIMIT_CHOICES
 
 /**
  * The versioned search endpoint, read from the registry so an empty panel names
- * the address it asked (`/api/v1/search`) rather than a hand-typed literal.
+ * the address it asked rather than a hand-typed literal.
  */
 const SEARCH_PATH = publicPath(ENDPOINTS_BY_ID['search.query'])
 
@@ -177,15 +177,15 @@ export function Search() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="Corpus search"
+        title="Semantic search"
         icon={<SearchIcon className="size-5" aria-hidden />}
-        description="Lexical search across dictionary and Bible collections."
-        hint="Every hit reports its source table and lexical score. This is exact or substring matching, not semantic search."
+        description="Semantic retrieval across indexed corpus sources."
+        hint="Every hit reports the source and score returned by Core. Exact and bilingual lookup remain on the Dictionary page."
       />
 
       <Card
         title="Query"
-        subtitle="POST /search"
+        subtitle="semantic retrieval"
         actions={<SlidersHorizontal className="text-muted-foreground/70" aria-hidden />}
       >
         <form
@@ -245,7 +245,7 @@ export function Search() {
 
       <Card
         title="Results"
-        subtitle={search.data ? `Results for "${search.data.query}"` : 'POST /search'}
+        subtitle={search.data ? `Results for "${search.data.query}"` : 'semantic retrieval'}
       >
         {search.isPending ? (
           <SearchSkeleton />
@@ -283,12 +283,12 @@ export function Search() {
               columns={columns}
               rows={results}
               rowKey={(hit, index) => `${hit.id}-${index}`}
-              caption="Corpus search hits with source, reference and lexical score"
+              caption="Semantic retrieval hits with source, reference and returned score"
               serverLimit={requestedLimit}
               rowsReach="limit"
             />
 
-            <RawJson data={search.data} label="raw /search" />
+            <RawJson data={search.data} label="raw semantic search" />
           </div>
         )}
       </Card>

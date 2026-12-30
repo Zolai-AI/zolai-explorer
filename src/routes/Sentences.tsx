@@ -14,6 +14,7 @@ import { useSentenceCheck, useSentenceList } from '../features/sentences/api'
 import { Card } from '../components/Card'
 import { DataTable, type Column } from '../components/DataTable'
 import { Empty } from '../components/Empty'
+import { ErrorState } from '../components/ErrorState'
 import { PageHeader } from '../components/PageHeader'
 import { Button } from '../components/ui/button'
 import { Label } from '../components/ui/label'
@@ -28,6 +29,14 @@ import { Textarea } from '../components/ui/textarea'
 import { Badge } from '../components/ui/badge'
 import { Alert, AlertDescription, AlertTitle } from '../components/ui/alert'
 import { formatCount } from '../lib/format'
+import { ENDPOINTS_BY_ID, publicPath } from '../lib/endpoints'
+import type { SentenceCheck } from '../lib/schemas'
+
+const SENTENCE_LIST_PATH = publicPath(ENDPOINTS_BY_ID['sentences.list'])
+const REVIEW_FILTERS = ['all', 'pending_review', 'verified', 'rejected'] as const
+const DIRECTION_FILTERS = ['all', 'zo-en', 'en-zo'] as const
+type ReviewFilter = (typeof REVIEW_FILTERS)[number]
+type DirectionFilter = (typeof DIRECTION_FILTERS)[number]
 
 export function Sentences() {
   const [zolaiText, setZolaiText] = useState('')
@@ -36,8 +45,8 @@ export function Sentences() {
 
   const [listLimit] = useState(20)
   const [listOffset, setListOffset] = useState(0)
-  const [listFilter, setListFilter] = useState<'all' | 'pending_review' | 'verified' | 'rejected'>('all')
-  const [listDirection, setListDirection] = useState<'all' | 'zo-en' | 'en-zo'>('all')
+  const [listFilter, setListFilter] = useState<ReviewFilter>('all')
+  const [listDirection, setListDirection] = useState<DirectionFilter>('all')
 
   const check = useSentenceCheck()
   const list = useSentenceList(
@@ -82,30 +91,28 @@ export function Sentences() {
         created_at: res.created_at,
       })
       list.refetch()
-    } catch (err) {
-      // Error handled by error boundary / toast
-    }
+    } catch { /* mutation state renders the classified error below */ }
   }
 
   const items = list.data?.items ?? []
   const total = list.data?.total ?? 0
   const hasMore = list.data?.has_more ?? false
 
-  const columns: Column<any>[] = [
-    { key: 'zolai_text', header: 'Zolai', cell: (row: any) => row.zolai_text },
-    { key: 'english_text', header: 'English', cell: (row: any) => row.english_text ?? '—' },
-    { key: 'direction', header: 'Direction', cell: (row: any) => row.direction },
+  const columns: Column<SentenceCheck>[] = [
+    { key: 'zolai_text', header: 'Zolai', cell: (row) => row.zolai_text },
+    { key: 'english_text', header: 'English', cell: (row) => row.english_text ?? '—' },
+    { key: 'direction', header: 'Direction', cell: (row) => row.direction },
     {
       key: 'zvs_compliant',
       header: 'ZVS',
-      cell: (row: any) =>
+      cell: (row) =>
         row.zvs_compliant ? (
           <Badge variant="default">Compliant</Badge>
         ) : (
           <Badge variant="destructive">Violation</Badge>
         ),
     },
-    { key: 'review_status', header: 'Review', cell: (row: any) => row.review_status },
+    { key: 'review_status', header: 'Review', cell: (row) => row.review_status },
   ]
 
   return (
@@ -132,7 +139,7 @@ export function Sentences() {
                 id="sentence-zolai"
                 value={zolaiText}
                 onChange={(e) => setZolaiText(e.target.value)}
-                placeholder="Pasian in vantung a piangsak hi."
+                placeholder="Enter a Zolai sentence"
                 rows={3}
                 className="min-h-24 resize-y field-sizing-fixed"
               />
@@ -143,7 +150,7 @@ export function Sentences() {
                 id="sentence-english"
                 value={englishText}
                 onChange={(e) => setEnglishText(e.target.value)}
-                placeholder="God lives in heaven."
+                placeholder="Enter its English translation"
                 rows={3}
                 className="min-h-24 resize-y field-sizing-fixed"
               />
@@ -210,6 +217,12 @@ export function Sentences() {
                     <AlertDescription>{result.gemini_verdict}</AlertDescription>
                   </Alert>
                 )}
+                {!result.gemini_verdict && (
+                  <Alert className="border-border">
+                    <AlertTitle>Model judgement unavailable</AlertTitle>
+                    <AlertDescription>The response contained no Gemini verdict or model provenance.</AlertDescription>
+                  </Alert>
+                )}
 
                 <div className="flex items-center justify-between text-xs text-muted-foreground">
                   <span>Review status</span>
@@ -223,7 +236,9 @@ export function Sentences() {
             </Card>
           )}
 
-          {!result && !check.isPending && (
+          {check.isError && <ErrorState error={check.error} compact />}
+
+          {!result && !check.isPending && !check.isError && (
             <Empty
               title="No check yet"
               hint="Enter a Zolai sentence above and press Check. Results are stored with review_status='pending_review' — never auto-verified."
@@ -246,7 +261,7 @@ export function Sentences() {
               <Select
                 value={listFilter}
                 onValueChange={(v) => {
-                  setListFilter(v as any)
+                  if (REVIEW_FILTERS.includes(v as ReviewFilter)) setListFilter(v as ReviewFilter)
                   setListOffset(0)
                 }}
               >
@@ -263,7 +278,7 @@ export function Sentences() {
               <Select
                 value={listDirection}
                 onValueChange={(v) => {
-                  setListDirection(v as any)
+                  if (DIRECTION_FILTERS.includes(v as DirectionFilter)) setListDirection(v as DirectionFilter)
                   setListOffset(0)
                 }}
               >
@@ -287,6 +302,8 @@ export function Sentences() {
               <div className="h-8 w-3/4 animate-pulse rounded bg-muted" />
               <div className="h-8 w-full animate-pulse rounded bg-muted" />
             </div>
+          ) : list.isError ? (
+            <ErrorState error={list.error} onRetry={() => void list.refetch()} />
           ) : items.length === 0 ? (
             <Empty
               title="No sentence pairs"
@@ -299,7 +316,7 @@ export function Sentences() {
                 <DataTable
                   columns={columns}
                   rows={items}
-                  rowKey={(row: any) => String(row.id)}
+                  rowKey={(row) => String(row.id)}
                   pageSize={listLimit}
                   serverLimit={listLimit}
                   rowsReach="limit"
@@ -313,7 +330,7 @@ export function Sentences() {
                 </div>
               )}
               <p className="text-xs text-muted-foreground">
-                Endpoint: <code className="font-mono">GET /api/v1/sentences/list</code> — paginated ({formatCount(listLimit)} per page, offset {formatCount(listOffset)} of {formatCount(total)}).
+                Endpoint: <code className="font-mono">GET {SENTENCE_LIST_PATH}</code> — paginated ({formatCount(listLimit)} per page, offset {formatCount(listOffset)} of {formatCount(total)}).
               </p>
             </>
           )}

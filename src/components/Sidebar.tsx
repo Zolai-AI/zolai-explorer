@@ -28,7 +28,7 @@ import { toast } from 'sonner'
 import { Badge } from './ui/badge'
 import { Button, buttonVariants } from './ui/button'
 import { Separator } from './ui/separator'
-import { can, useAuthMe, useRole, type Role } from '../lib/auth'
+import { can, useAuthMeQuery, type Role } from '../lib/auth'
 import { NAV_ROUTES, DASHBOARD_PATH, specOf, type RouteIconName } from '../lib/routes'
 import { signInFooterEntry, signInSurfaces, type SignInFooterEntry } from '../lib/signIn'
 import { signOut } from '../lib/session'
@@ -143,14 +143,15 @@ export function Sidebar({
   onNavigate?: () => void
   collapsed?: boolean
 }) {
-  const role = useRole()
+  const identity = useAuthMeQuery()
+  const role = identity.data?.role
   // The identity payload, not just the rank: the sign-in footer shows the role
   // badge and the server's key prefix, both straight from `/auth/me`.
-  const me = useAuthMe()
-  const items = NAV_ITEMS.filter((item) => can(role, item.minRole ?? 'anonymous'))
+  const me = identity.data
+  const items = role ? NAV_ITEMS.filter((item) => can(role, item.minRole ?? 'anonymous')) : NAV_ITEMS.filter((item) => item.minRole === 'anonymous')
   // Registry-derived, and deliberately **not** role-filtered: sign-in is offered
   // to anonymous users, and an identified user needs the sign-out half of it.
-  const signIn = signInFooterEntry({ role: me.role, keyPrefix: me.key_prefix, authSource: me.auth_source })
+  const signIn = signInFooterEntry({ role: me?.role ?? 'anonymous', keyPrefix: me?.key_prefix ?? null, authSource: me?.auth_source ?? 'anonymous' })
   const showSignIn = signInSurfaces(specOf('login')).sidebar
   // The consequence sentence the footer tooltip used to carry, minus the half
   // the badge already prints — see `signInFooterNotice`.
@@ -227,7 +228,11 @@ export function Sidebar({
             cannot pass a gate yet. */}
         {showSignIn && (
           <>
-            {signIn.action === 'sign-in' && signIn.to ? (
+            {!identity.isSuccess ? (
+              <p className="px-2.5 py-2 text-xs text-muted-foreground" aria-live="polite">
+                {identity.isPending ? 'Checking identity…' : 'Identity unavailable. Navigation remains read-only.'}
+              </p>
+            ) : signIn.action === 'sign-in' && signIn.to ? (
               <NavLink
                 to={signIn.to}
                 onClick={onNavigate}

@@ -693,7 +693,7 @@ export function RunResult({ result }: { result: LearningRun }) {
               .map((key) => (
                 <div key={key} className="min-w-0 rounded-lg border bg-muted/30 px-3 py-2">
                   <dt className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
-                    {key.replace(/_/g, ' ')}
+                    {key === 'confidence' ? 'Reported confidence heuristic' : key.replace(/_/g, ' ')}
                   </dt>
                   <dd className="mt-0.5 text-sm break-words">
                     {renderScalar(payload[key])}
@@ -745,7 +745,7 @@ function ResultRows({
     const priority: HideBelow[] = ['md', 'lg', 'xl']
     return rows.columns.map((column, index) => ({
       key: column,
-      header: roleLabel(column),
+      header: column === 'confidence' ? 'Reported confidence heuristic' : roleLabel(column),
       // Columns past the first two drop out below `md` so the table stays
       // usable at 375px; the first column is never hidden, because it is the
       // only place the row's identity appears.
@@ -926,7 +926,7 @@ function BindingRow({ binding, isAdmin }: { binding: LearningBinding; isAdmin: b
         </span>
       )}
       <span className="text-[11px] text-muted-foreground">
-        threshold{' '}
+        configured confidence heuristic threshold{' '}
         <span className="font-mono">{formatScore(binding.confidence_threshold)}</span>
       </span>
       <Badge variant={binding.agent_enabled ? 'secondary' : 'outline'}>

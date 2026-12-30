@@ -99,14 +99,14 @@ describe('Search — the form the keyboard drives', () => {
 describe('Search empties name their endpoint', () => {
   const rendered = render(<Search />)
 
-  it('the versioned path the copy interpolates is /api/v1/search', () => {
-    expect(publicPath(ENDPOINTS_BY_ID['search.query'])).toBe('/api/v1/search')
+  it('the versioned path the copy interpolates is /api/v1/retrieval/search', () => {
+    expect(publicPath(ENDPOINTS_BY_ID['search.query'])).toBe('/api/v1/retrieval/search')
   })
 
   it('the no-search-yet empty names the endpoint and the submit control', () => {
     // Initial render (no data, not pending, no error) is the empty branch.
     expect(rendered).toContain('No search yet')
-    expect(rendered).toContain('POST /api/v1/search')
+    expect(rendered).toContain('POST /api/v1/retrieval/search')
     expect(rendered).toContain('Use Run search above')
   })
 

@@ -470,7 +470,7 @@ describe('sign-in is offered by every shell surface (the "no admin login" defect
     // role comes from the server probe rather than a stored key.
     expect(code).toContain('signInEntry(')
     expect(code).toContain('signInPath(')
-    expect(code).toContain('useAuthMe(')
+    expect(code).toContain('useAuthMeQuery(')
     expect(pathLiterals(SURFACE_SOURCES['components/TopBar.tsx'])).toEqual([])
   })
 
@@ -478,7 +478,7 @@ describe('sign-in is offered by every shell surface (the "no admin login" defect
     const code = codeOf(SURFACE_SOURCES['components/Sidebar.tsx'])
     expect(code).toContain('signInFooterEntry(')
     expect(code).toContain('signInSurfaces(')
-    expect(code).toContain('useAuthMe(')
+    expect(code).toContain('useAuthMeQuery(')
     expect(code).toContain('signOut()')
     // …and it is derived from the registry record + the server identity, never
     // from `can()` — the role filter that hides `/agent` and `/settings` must not

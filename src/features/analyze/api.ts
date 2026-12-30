@@ -66,19 +66,24 @@ export function useSyllabify() {
   })
 }
 
+export type SemanticSearchInput = {
+  query: string
+  limit: number
+  source_filter?: string[]
+}
+
+export async function postSemanticSearch(input: SemanticSearchInput): Promise<SearchResults> {
+  const body: SemanticSearchInput = { query: input.query, limit: input.limit }
+  if (input.source_filter?.length) body.source_filter = input.source_filter
+  return parseOrThrow(
+    SearchSchema,
+    await apiPost<unknown>(endpointPath('search.query'), body),
+    'semantic search results',
+  )
+}
+
 export function useSearch() {
   return useMutation({
-    mutationFn: async ({
-      query,
-      limit,
-    }: {
-      query: string
-      limit: number
-    }): Promise<SearchResults> =>
-      parseOrThrow(
-        SearchSchema,
-        await apiPost<unknown>(endpointPath('search.query'), { query, limit }),
-        'search results',
-      ),
+    mutationFn: postSemanticSearch,
   })
 }

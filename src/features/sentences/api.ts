@@ -7,12 +7,12 @@
  * (ZO↔EN translation pairs).
  */
 
-import { z } from 'zod'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { apiGet, apiPost } from '../../lib/api'
 import { clampLimit, endpointPath, queryLimitPath } from '../../lib/endpoints'
 import {
   SentenceCheckResponseSchema,
+  SentenceListSchema,
   parseOrThrow,
   type SentenceCheckResponse,
 } from '../../lib/schemas'
@@ -55,17 +55,7 @@ export function useSentenceList(
       if (direction) query.set('direction', direction)
       const url = `${base}&${query.toString()}`
       const data = await apiGet<unknown>(url, { signal })
-      return parseOrThrow(
-        z.object({
-          items: z.array(z.any()),
-          limit: z.number(),
-          offset: z.number(),
-          total: z.number(),
-          has_more: z.boolean(),
-        }),
-        data,
-        'sentences list',
-      )
+      return parseOrThrow(SentenceListSchema, data, 'sentences list')
     },
     enabled: options.enabled ?? true,
   })
