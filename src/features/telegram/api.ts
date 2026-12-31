@@ -2,7 +2,9 @@
  * Telegram Bot Management API client.
  *
  * Talks to the Zolai Core API at `/api/v1/telegram/*`.
- * All endpoints require an admin key except the health probe.
+ * Bot reads and writes require their respective Telegram scopes; valid admin and
+ * superadmin sessions inherit both, and API keys may carry them independently.
+ * The health probe is public.
  */
 
 import { apiGet, apiPost, apiPatch, apiDelete } from '../../lib/api'

@@ -13,6 +13,8 @@ Update this file after every meaningful implementation change.
 
 ## Completed
 
+- 2026-12-30: Registered the Telegram bot detail parameter route and registry-derived encoded destination, rendered details from React Router params, and removed the unused Telegram store. The detail selector accepts only safe, decimal positive-integer IDs, retaining the list for malformed values. Reconciled explorer copy with current core source and its focused admin authorization test: valid admin and superadmin sessions inherit Telegram scopes, while 401 and genuine missing-scope 403 handling remain explicit. Files: `src/lib/routes.ts`, `src/lib/routes.test.ts`, `src/routes/Telegram.tsx`, `src/routes/Telegram.test.tsx`, `src/features/telegram/components/BotList.tsx`, `src/features/telegram/components/BotList.test.tsx`, `src/features/telegram/store.ts`, `src/features/telegram/api.ts`, `src/lib/endpoints.ts`, `docs/OPEN-ISSUES.md`. Impact: bot rows now navigate safely to the existing admin-gated detail panel without a hand-written path.
+
 - 2026-11-24 — Replaced the six context scaffolds with committed HEAD evidence: live status, stack, boundaries, tokens and conventions are now sourced from tracked files. Files: `context/project-overview.md`, `context/architecture.md`, `context/ui-context.md`, `context/code-standards.md`, `context/ai-workflow-rules.md`, `context/progress-tracker.md`. Impact: documentation only; no application code changed.
 - React + Vite + shadcn/ui architecture unchanged; no framework migration or new component kit (source: AGENTS.md).
 - Existing shadcn components and styling utilities reused; no dependency edits in the alignment pass (source: AGENTS.md).

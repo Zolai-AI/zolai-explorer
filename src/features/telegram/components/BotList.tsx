@@ -19,7 +19,7 @@ import {
 } from '../api'
 import { CreateBotSchema } from '../schemas'
 import { isApiError } from '@/lib/api'
-import { pathOf, signInPath } from '@/lib/routes'
+import { pathOf, signInPath, telegramBotPath } from '@/lib/routes'
 import { Plus, RefreshCw, Play, StopCircle } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -109,12 +109,10 @@ export function BotList() {
   }
 
   if (error) {
-    // 401 is a refused credential — the way back is sign-in, not a retry.
-    // 403 is the live one on this surface: the /telegram router requires the
-    // `telegram:read` / `telegram:write` scopes strictly, and admin /
-    // superadmin *account* scopes do not carry them yet (tracked in
-    // docs/OPEN-ISSUES.md) — say what is missing and name the workaround
-    // instead of an opaque failure. Everything else is the shared classifier.
+    // 401 is a refused credential: the way back is sign-in, not a retry.
+    // The router strictly requires Telegram scopes. Current core source grants
+    // both scopes to admin and superadmin sessions, while a real 403 still
+    // means this particular credential is missing the required scope.
     if (isApiError(error) && error.needsKey) {
       return (
         <Notice
@@ -136,12 +134,9 @@ export function BotList() {
       return (
         <Notice tone="warning" title="This credential lacks the Telegram scope">
           The API answered <code className="font-mono">403</code>: the bot list needs the{' '}
-          <code className="font-mono">telegram:read</code> scope, and admin / superadmin
-          account scopes do not carry it yet — tracked in{' '}
-          <code className="font-mono">docs/OPEN-ISSUES.md</code>. The working credential today
-          is an API key minted with <code className="font-mono">telegram:read</code> (or{' '}
-          <code className="font-mono">*</code>); retrying with the same credential cannot
-          change the answer.
+          <code className="font-mono">telegram:read</code> scope. Current core source grants
+          that scope to valid admin and superadmin sessions. This credential does not carry
+          it, so signing in with an authorized credential is required before retrying.
         </Notice>
       )
     }
@@ -258,7 +253,9 @@ export function BotList() {
               botsList.map((bot) => (
                 <TableRow key={bot.id}>
                   <TableCell className="font-medium">
-                    {bot.name}
+                    <Link className="underline-offset-4 hover:underline" to={telegramBotPath(bot.id)}>
+                      {bot.name}
+                    </Link>
                   </TableCell>
                   <TableCell className="text-center">
                     {statusBadge(bot.status)}

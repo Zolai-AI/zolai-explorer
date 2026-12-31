@@ -4,14 +4,14 @@
 
 import { BotList } from '@/features/telegram/components/BotList'
 import { BotDetail } from '@/features/telegram/components/BotDetail'
-import { useLocation } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { Bot } from 'lucide-react'
 import { PageHeader } from '../components/PageHeader'
 
 export function Telegram() {
-  const location = useLocation()
-  const botId = location.pathname.split('/').pop()
-  const showDetail = botId && !isNaN(Number(botId)) && location.pathname.startsWith('/telegram/')
+  const { botId } = useParams<{ botId: string }>()
+  const parsedBotId = Number(botId)
+  const showDetail = /^\d+$/u.test(botId ?? '') && Number.isSafeInteger(parsedBotId) && parsedBotId > 0
 
   return (
     <div className="space-y-4">
@@ -22,7 +22,7 @@ export function Telegram() {
         hint="Scoped to your server role. Bot tokens are write-only — this screen never echoes a pasted secret back."
       />
 
-      {showDetail && Number(botId) > 0 ? (
+      {showDetail ? (
         <BotDetail />
       ) : (
         <BotList />

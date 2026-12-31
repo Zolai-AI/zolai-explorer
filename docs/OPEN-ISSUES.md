@@ -1,34 +1,29 @@
 # Open issues — Zolai Explorer
 
-_Last updated: 2026-12-22. A working document: what this session fixed, what is
+_Last updated: 2026-12-30. A working document: what this session fixed, what is
 still open, and which observed behaviours are deliberate. Not a roadmap._
 
-## Audit (2026-12-22) — telegram scope gap, TTS member-gating, stale-bundle re-probe, resolved word/learning gaps
+## Audit (2026-12-30): Telegram route and authorization reconciliation
 
-A two-bug pass (A: the telegram 403, B: admin UI polish) plus everything observed along
-the way. Findings re-verified against the live API on 2026-12-22 unless marked otherwise.
+This entry reconciles the explorer with current core source and its focused
+authorization test. It does not establish which core revision any deployment
+runs.
 
-### A — Telegram admin surface: backend scope gap (escalation, deliberately not patched here)
+### A: Telegram admin surface, current core source grants the required scopes
 
-The whole `/telegram` surface is **scope**-gated, not role-gated:
-`zolai-core/zolai/api/telegram_router.py` builds its dependencies as
-`require_scope("telegram:read", strict=True)` (reads) and
-`require_scope("telegram:write", strict=True)` (writes) — so an anonymous caller 401s.
-But `zolai-core/zolai/api/session_auth.py` defines `MEMBER_SCOPES` /
-`ADMIN_EXTRA_SCOPES` / `SUPERADMIN_EXTRA_SCOPES` **without** the telegram scopes, so a
-signed-in admin *account* gets **403 `missing_scope`** on every bot call. The explorer
-side is now honest about exactly that: `src/lib/endpoints.ts` records
-`scope: 'telegram:read'` / `'telegram:write'` per route (was the blanket `'admin role'`),
-the README table matches, and `BotList` / `BotDetail` render a named 403 branch (what is
-missing, why retrying cannot help) and a 401 sign-in branch instead of an opaque failure.
+The `/telegram` surface is scope-gated: reads require `telegram:read`, writes
+require `telegram:write`, and anonymous callers receive 401. Current
+`zolai-core/zolai/api/session_auth.py` places both scopes in
+`ADMIN_EXTRA_SCOPES`; `ADMIN_SCOPES` includes them, and superadmin inherits
+that superset. `zolai-core/tests/test_api_auth.py` verifies that an admin
+session reaches `GET /api/v1/telegram/bots` with 200.
 
-- **Escalation needed — this is a `zolai-core` change and this repo must not make it**
-  (AGENTS.md non-negotiable #3). The fix is to add `telegram:read` / `telegram:write` to
-  the admin/superadmin *session* scopes, or to let the router accept the admin role for
-  these routes. Until then every signed-in admin hits the 403.
-- **Workaround that works today:** an API key minted with `telegram:read` /
-  `telegram:write` (or `*`). Keys carry scopes; account sessions currently do not. The
-  403 copy on `/telegram` names this workaround.
+Explorer records the per-route scopes in `src/lib/endpoints.ts` and retains
+honest error states: 401 means the server did not recognize the credential, and
+403 `missing_scope` means the credential genuinely lacks the requested scope.
+A valid admin or superadmin session against the reviewed core source does not
+need an API-key workaround. An API key may independently carry these scopes,
+but that does not imply an authorized account session is insufficient.
 
 ### TTS voices / generations are member-gated — 401 for anonymous (was documented as open scope)
 
@@ -70,23 +65,14 @@ and none will be made unprompted.
   404 states still exist for deployments that answer `[]` / `404`, and must not share
   copy.
 
-### BotDetail deep link — observed, deliberately not fixed
+### Telegram detail route and orphaned store resolved
 
-`BotDetail` is only rendered by `Telegram.tsx` when the pathname ends in a numeric
-segment, but `/telegram/:botId` is **not** in the route registry's `PARAM_VARIANTS`
-(only `/word/:word` is) and no surface links to it — so the detail view is effectively
-unreachable except by hand-typed URL. `BotDetail.tsx` now says that honestly ("No bot
-loaded", naming whether the query never ran or has not answered; 404 is the *only*
-branch allowed to say "not found"), but registering the deep link (and a list→detail
-link) is a routing change for a later pass, not a copy fix.
-
-### `src/features/telegram/store.ts` is orphaned — flagged, not removed
-
-`BotList.tsx` no longer reads `useTelegramStore` (query invalidation + refetch replaced
-it) and nothing else in `src/` imports the store. It is left in place deliberately —
-removal is a cleanup decision, and this pass was behaviour-and-honesty only. Flagged
-here so it is not mistaken for live code; the file's own header still describes a
-BotList/BotDetail consistency role it no longer has.
+`/telegram/:botId` is now a `PARAM_VARIANTS` route for the registered
+`/telegram` panel, so `App.tsx` applies the existing admin gate before
+rendering `Telegram.tsx`. The panel reads `botId` through React Router params,
+and each bot name links to a route-registry-derived, URL-encoded destination.
+`src/features/telegram/store.ts` was removed because no source imports it;
+TanStack Query invalidation and refetch remain the consistency mechanism.
 
 ### B — Admin UI polish (this pass)
 

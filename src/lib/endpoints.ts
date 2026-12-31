@@ -882,10 +882,10 @@ export const ENDPOINTS: readonly EndpointSpec[] = [
     note:
       'Configured Telegram bots and their lifecycle status. The whole /telegram surface is ' +
       'scope-gated, not role-gated: reads need `telegram:read`, writes `telegram:write` (both ' +
-      'strict — anonymous 401s). Verified 2026-12-22: admin/superadmin *account* scopes do not ' +
-      'yet include the telegram scopes, so a signed-in admin gets 403 `missing_scope`; an API ' +
-      'key carrying `telegram:read`/`telegram:write` (or `*`) is the working credential. Tracked ' +
-      'in docs/OPEN-ISSUES.md.',
+      'strict; anonymous callers receive 401). Current core source grants both scopes to admin ' +
+      'sessions and, through inheritance, superadmin sessions. A 403 `missing_scope` still ' +
+      'means the credential actually lacks the required scope; explorer cannot establish which ' +
+      'core revision a deployment runs.',
   },
   {
     id: 'telegram.bots.get',

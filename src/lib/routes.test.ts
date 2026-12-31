@@ -34,6 +34,7 @@ import {
   safeReturnPath,
   signInPath,
   specOf,
+  telegramBotPath,
   wordPanelFromSearch,
   wordPath,
   wordSearch,
@@ -318,8 +319,9 @@ describe('deep links', () => {
     }
   })
 
-  it('keeps the word deep link on the word panel', () => {
+  it('keeps word and Telegram deep links on their registered panels', () => {
     expect(routePathForVariant('/word/:word')).toBe('/word')
+    expect(routePathForVariant('/telegram/:botId')).toBe('/telegram')
     expect(routePathForVariant('/agent/:id')).toBeUndefined()
   })
 })
@@ -383,7 +385,18 @@ describe('wordPath', () => {
   })
 })
 
-describe('safeReturnPath — the `?from=` value is attacker-controllable', () => {
+describe('telegramBotPath', () => {
+  it('produces a URL that the Telegram parameter variant routes to its panel', () => {
+    expect(telegramBotPath(42)).toBe('/telegram/42')
+    expect(routePathForVariant('/telegram/:botId')).toBe(pathOf('telegram'))
+  })
+
+  it('encodes an unsafe identifier so it cannot escape the bot-id segment', () => {
+    expect(telegramBotPath('bot/a?b')).toBe('/telegram/bot%2Fa%3Fb')
+  })
+})
+
+describe('safeReturnPath: the `?from=` value is attacker-controllable', () => {
   it('keeps a same-origin path, query string included', () => {
     expect(safeReturnPath('/settings')).toBe('/settings')
     expect(safeReturnPath('/word/pasian?tab=forms')).toBe('/word/pasian?tab=forms')

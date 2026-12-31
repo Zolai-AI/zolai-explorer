@@ -448,6 +448,7 @@ export function gateMinimum(spec: RouteSpec | undefined): Role | undefined {
  */
 export const PARAM_VARIANTS = [
   { pattern: '/word/:word', of: '/word' },
+  { pattern: '/telegram/:botId', of: '/telegram' },
 ] as const satisfies readonly { pattern: string; of: RoutePath }[]
 
 export type ParamVariantPath = (typeof PARAM_VARIANTS)[number]['pattern']
@@ -487,6 +488,16 @@ export function collectionFromSearch(search: string | URLSearchParams): string {
  */
 export function wordPath(word: string): string {
   return `${pathOf('word')}/${encodeURIComponent(word)}`
+}
+
+/**
+ * A Telegram bot deep link (`/telegram/42`) derived from the route registry.
+ *
+ * Bot ids normally come from the API as numbers, but encoding also preserves a
+ * single URL segment when this helper is given an untrusted identifier.
+ */
+export function telegramBotPath(botId: string | number): string {
+  return `${pathOf('telegram')}/${encodeURIComponent(String(botId))}`
 }
 
 /**
